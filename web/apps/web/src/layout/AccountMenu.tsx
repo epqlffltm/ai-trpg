@@ -19,6 +19,7 @@ import { CREATOR_LINK, MY_LINKS, TUNE_LINKS, untilNextAttendance, type MenuLink 
 import { HeaderBalance } from './HeaderBalance';
 import { SignOutButton } from './SignOutButton';
 import { usePopover } from './usePopover';
+import { sellsCredits } from '../payments/storePolicy';
 
 export function AccountMenu() {
   const me = useQuery(meQuery());
@@ -50,9 +51,11 @@ function ProfilePanel({ nickname, onClose }: { nickname: string; onClose: () => 
           <Link to="/wallet/attendance" onClick={onClose}>
             출석
           </Link>
-          <Link to="/wallet/charge" onClick={onClose}>
-            충전
-          </Link>
+          {sellsCredits() ? (
+            <Link to="/wallet/charge" onClick={onClose}>
+              충전
+            </Link>
+          ) : null}
         </div>
         <NextAttendance />
       </div>

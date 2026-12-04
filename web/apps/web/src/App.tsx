@@ -1,6 +1,7 @@
 // web/apps/web/src/App.tsx
 // 경로와 화면을 잇는다. 서비스마다 /trpg, /chat, /story 아래에 둔다(앱은 하나, docs/product/screens.md 의 "프런트 구조").
 // 처음 들어오는 화면(첫 화면, 로그인, 가입, 비밀번호)은 바로 가져오고, 나머지는 처음 갈 때 받는다(routing/pages.ts).
+// 크레딧을 사는 길(충전, 결제창·카드 등록의 돌아오는 주소)은 앱에서 열지 않는다(payments/WebOnlyPurchase.tsx).
 
 import { Outlet, Route, Routes } from 'react-router';
 import { RequireOperator } from './auth/RequireOperator';
@@ -12,6 +13,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ForgotPasswordPage } from './pages/password/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/password/ResetPasswordPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { WebOnlyPurchase } from './payments/WebOnlyPurchase';
 import { SignupPage } from './pages/signup/SignupPage';
 import {
   AttendancePage,
@@ -213,7 +215,9 @@ export function App() {
           path="wallet/charge"
           element={
             <RequireSession>
-              <ChargePage />
+              <WebOnlyPurchase>
+                <ChargePage />
+              </WebOnlyPurchase>
             </RequireSession>
           }
         />
@@ -221,7 +225,9 @@ export function App() {
           path="wallet/card/return"
           element={
             <RequireSession>
-              <CardReturnPage />
+              <WebOnlyPurchase>
+                <CardReturnPage />
+              </WebOnlyPurchase>
             </RequireSession>
           }
         />
@@ -229,7 +235,9 @@ export function App() {
           path="wallet/charge/return"
           element={
             <RequireSession>
-              <ChargeReturnPage />
+              <WebOnlyPurchase>
+                <ChargeReturnPage />
+              </WebOnlyPurchase>
             </RequireSession>
           }
         />

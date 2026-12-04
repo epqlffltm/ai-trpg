@@ -10,6 +10,7 @@ import { useNow } from '../../hooks/useNow';
 import { walletProblemText } from './walletProblem';
 import { walletQuery } from './walletQueries';
 import { expiryText } from './walletView';
+import { sellsCredits } from '../../payments/storePolicy';
 
 const MINUTE_MS = 60_000;
 
@@ -60,9 +61,11 @@ export function WalletBalance() {
             </p>
           ) : null}
           <p className="wallet-balance__actions">
-            <Link className="ui-button ui-button--primary" to="/wallet/charge">
-              충전하기
-            </Link>
+            {sellsCredits() ? (
+              <Link className="ui-button ui-button--primary" to="/wallet/charge">
+                충전하기
+              </Link>
+            ) : null}
             <Link className="ui-button ui-button--secondary" to="/wallet/orders">
               주문 내역
             </Link>

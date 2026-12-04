@@ -3,12 +3,14 @@
 // 왼쪽 넓은 칸에 자동 충전(#980)과 최근 자동 결제, 오른쪽 좁은 칸에 쿠폰 넣기(#979). 맨 아래에 원장(최근 것부터, 더 보기).
 // 좁으면 잔액, 쿠폰, 자동 충전, 최근 자동 결제, 원장의 차례로 위아래다(쿠폰이 짧아 먼저 둔다).
 // 로그인해야 열린다(App.tsx 의 RequireSession). 충전(A7), 출석(A9), 주문 내역(A8)으로 가는 길은 잔액 아래에 있다.
+// 앱에서는 자동 충전(카드 등록, 자동 결제)과 충전으로 가는 단추를 감춘다(payments/storePolicy.ts).
 
 import { AutoChargeHistory } from './AutoChargeHistory';
 import { AutoChargeSection } from './AutoChargeSection';
 import { CouponForm } from './CouponForm';
 import { WalletBalance } from './WalletBalance';
 import { WalletLedger } from './WalletLedger';
+import { sellsCredits } from '../../payments/storePolicy';
 
 export function WalletPage() {
   return (
@@ -21,8 +23,12 @@ export function WalletPage() {
           <CouponForm />
         </div>
         <div className="wallet__main">
-          <AutoChargeSection />
-          <AutoChargeHistory />
+          {sellsCredits() ? (
+            <>
+              <AutoChargeSection />
+              <AutoChargeHistory />
+            </>
+          ) : null}
         </div>
       </div>
       <WalletLedger />

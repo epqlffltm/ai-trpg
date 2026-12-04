@@ -12,6 +12,7 @@ import type { Me } from '../../api/types';
 import { meQuery } from '../../auth/queries';
 import { canRequest, guardianEmailHint, guardianStage, type GuardianStage } from './guardianView';
 import { useGuardianRequest } from './useGuardianRequest';
+import { sellsCredits } from '../../payments/storePolicy';
 
 export function GuardianRequestPage() {
   const me = useQuery(meQuery());
@@ -60,7 +61,14 @@ function StageNotice({ stage }: { stage: GuardianStage }) {
     case 'consented':
       return (
         <Notice>
-          보호자가 동의했습니다. <Link to="/wallet/charge">충전</Link>할 수 있습니다. 동의의 철회는 보호자가 받은 메일의 링크로만 합니다. 보호자를 바꾸려면 지금의 보호자가 먼저 철회해야 합니다.
+          보호자가 동의했습니다.
+          {sellsCredits() ? (
+            <>
+              {' '}
+              <Link to="/wallet/charge">충전</Link>할 수 있습니다.
+            </>
+          ) : null}{' '}
+          동의의 철회는 보호자가 받은 메일의 링크로만 합니다. 보호자를 바꾸려면 지금의 보호자가 먼저 철회해야 합니다.
         </Notice>
       );
     case 'requested':

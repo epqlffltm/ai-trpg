@@ -11,6 +11,7 @@ import { walletProblemText } from '../wallet/walletProblem';
 import { OrderCard } from './OrderCard';
 import { ordersQuery } from './orderQueries';
 import { hiddenCount, visibleOrders } from './orderView';
+import { sellsCredits } from '../../payments/storePolicy';
 
 export function OrdersPage() {
   const query = useInfiniteQuery(ordersQuery());
@@ -36,7 +37,7 @@ export function OrdersPage() {
       {query.isSuccess && orders.length === 0 && !query.hasNextPage ? (
         <div className="empty-state">
           <p>{all.length === 0 ? '아직 주문이 없습니다.' : '결제한 주문이 없습니다.'}</p>
-          <Link to="/wallet/charge">충전하기</Link>
+          {sellsCredits() ? <Link to="/wallet/charge">충전하기</Link> : null}
         </div>
       ) : null}
       {hidden > 0 || showAll ? (
