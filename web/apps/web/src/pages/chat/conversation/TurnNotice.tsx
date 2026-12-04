@@ -4,6 +4,7 @@
 import { Button, Notice } from '@ai-trpg/ui';
 import { Link } from 'react-router';
 import type { TurnProblem } from './turnProblem';
+import { sellsCredits } from '../../../payments/storePolicy';
 
 type Props = { problem: TurnProblem | null; failure: string | null; onChooseModel: () => void; onClose: () => void };
 
@@ -12,7 +13,7 @@ export function TurnNotice({ problem, failure, onChooseModel, onClose }: Props) 
   return (
     <Notice tone="error">
       {problem?.text ?? failure}{' '}
-      {problem?.charge ? <Link to="/wallet/charge">충전하기</Link> : null}
+      {problem?.charge && sellsCredits() ? <Link to="/wallet/charge">충전하기</Link> : null}
       {problem?.chooseModel ? (
         <Button variant="quiet" onClick={onChooseModel}>
           모델 고르기

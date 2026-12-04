@@ -48,6 +48,10 @@ cd D:\Programming\ai-trpg-board\web; npm ci; npm run gen:api; cd D:\Programming\
 - HTTP 의 출처는 `http://localhost:포트` 만 받는다. 그 밖의 `http://` 는 `npm run build:web` 이 멈춘다
 - 릴리스로 빌드하기 전에는 HTTPS 의 출처로 `npm run sync` 를 다시 한다. 그러지 않으면 섞인 내용이 켜진 채 들어가고, 평문이 막혀 API 에 닿지 못한다
 
+## 앱에서 감추는 것
+
+앱 빌드(`VITE_AUTH_TRANSPORT=app`)는 크레딧을 사는 길을 열지 않는다(`web/apps/web/src/payments/storePolicy.ts`). 구글 플레이 앱 안에서 디지털 재화를 팔려면 구글 결제를 써야 하고, 토스를 함께 보이려면 한국의 사용자 선택 결제에 따로 등록해야 한다. 둘 다 없으므로 충전 단추와 자동 충전(카드 등록)을 감추고 충전의 주소는 지갑으로 보낸다. 다른 곳에서 사라고 이끄는 글도 두지 않는다(플레이의 외부 결제 유도 금지). 구글 결제를 붙이면(#431) 이 규칙을 고친다.
+
 ## 플러그인(AppAuth)
 
 `android/app/src/main/java/com/imaemangnyang/app/` 에 있다.

@@ -12,6 +12,7 @@ import { eventsQuery } from '../roomQueries';
 import { withoutReverted } from './revertedEvents';
 import { roomNotices } from './roomNoticeView';
 import { useEventContext } from './useEventContext';
+import { sellsCredits } from '../../../../payments/storePolicy';
 
 type Props = { table: TableDetail; currentRound: number | null; myId: string | undefined; nameOfMember: (userId: string) => string };
 
@@ -26,7 +27,7 @@ export function RoomNotices({ table, currentRound, myId, nameOfMember }: Props) 
       {notices.map((notice) => (
         <Notice key={notice.key} tone={notice.tone}>
           {notice.text}
-          {notice.charge ? (
+          {notice.charge && sellsCredits() ? (
             <>
               {' '}
               <Link to="/wallet/charge">충전하기</Link>
