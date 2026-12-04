@@ -32,3 +32,6 @@ coverage.out
 
 # 종단간 테스트(.github/scripts/e2e.sh)가 Mailpit 에 쓰려고 만드는 자체 서명 인증서와 열쇠. 그 실행에서만 쓴다
 /e2e-certs/
+
+# 로컬 모델 시험용 스크립트와 그 결과(집 PC 의 Ollama 에 모델을 받고 목록 파일을 만든다). 각자의 환경에만 둔다
+/local-llm/
