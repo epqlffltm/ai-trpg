@@ -5,8 +5,9 @@
 
 나가기를 누르지 않고 떠난 사람(탭 닫기, 앱 종료, 끊김)은 서버가 모른다. 그대로 앉은 사람이라
 남은 사람이 플레이하는 동안 라운드마다 서술 값이 걸렸다(app/billing/charges.py 의 payers_of).
-  - 세기(count): 라운드를 닫기 시작할 때. 기다렸는데 내지 않은 사람(waiting_for)은 하나 늘리고, 낸 사람은 0 으로 돌린다.
+  - 세기(count): 라운드를 닫기 시작할 때. 낼 수 있었는데 내지 않은 사람(not_declared)은 하나 늘리고, 낸 사람은 0 이다.
     기다리지 않은 사람(쓰러짐, 이번 라운드에 새 캐릭터를 들임, 차례대로 진행하는 테이블에서 차례가 아님)은 그대로 둔다.
+    이미 자리를 비운 사람도 센다. 라운드는 그 사람을 기다리지 않지만(waiting_for), 세지 않으면 빼기에 닿지 못한다.
     라운드를 닫은 방장은 낸 것으로 본다. 자리에 있다.
     아무도 내지 않아 멈춘 라운드(app/rounds/pauses.py)는 닫히지 않으므로 세지 않는다.
   - 값을 걸지 않기(app/tables/away.py 의 is_away): 연속 AWAY_ROUNDS 번 내지 않았으면 다음 라운드부터 값을 걸지 않는다.
@@ -29,7 +30,7 @@ from app.billing import charges
 from app.events import recorder
 from app.events.models import EventType
 from app.rounds.models import Round
-from app.rounds.state import waiting_for
+from app.rounds.state import not_declared
 from app.tables import departures
 from app.tables.away import AWAY_ROUNDS, REMOVE_ROUNDS, missed
 from app.tables.models import DepartureKind, GameTable, TableMember
@@ -43,7 +44,7 @@ def count(table: GameTable, round_: Round, closer_id: uuid.UUID | None) -> list[
 
     테이블의 칸을 통째로 바꾼다. JSON 칸 안을 고치면 SQLAlchemy 가 바뀐 줄 모른다.
     """
-    idle = set(waiting_for(table, round_)) - ({closer_id} if closer_id is not None else set())
+    idle = set(not_declared(table, round_)) - ({closer_id} if closer_id is not None else set())
     declared = {declaration.user_id for declaration in round_.declarations}
     counts = dict(table.away_counts)
     newly_away = []

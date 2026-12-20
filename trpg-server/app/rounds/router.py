@@ -152,7 +152,8 @@ def to_round(table: GameTable, round_: Round, viewer_id: uuid.UUID) -> RoundOut:
         # 죽음의 굴림은 가리지 않는다. 열려 있는 동안에는 어차피 없고, 마감한 뒤에는 모두에게 보인다
         death_saves=round_.death_saves,
         arrivals=round_.arrivals,
-        waiting_for=state.waiting_for(table, round_) if is_waiting else [],
+        # 내지 않은 사람 모두다. 자리를 비운 사람도 든다. 화면이 그 사람에게도 입력을 연다(#1345)
+        waiting_for=state.not_declared(table, round_) if is_waiting else [],
         created_at=round_.created_at,
         deadline_at=round_.deadline_at,
         narration_model=round_.narration_model,

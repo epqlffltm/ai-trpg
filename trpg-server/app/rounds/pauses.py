@@ -29,7 +29,7 @@ from app.events import recorder
 from app.events.models import EventType
 from app.rounds.models import Round
 from app.rounds.opener import deadline_for
-from app.rounds.state import find_declaration, waiting_for
+from app.rounds.state import find_declaration, not_declared
 from app.tables.models import GameTable
 
 # 멈춘 까닭. 이벤트(round_paused)의 reason 에 적는다
@@ -37,8 +37,12 @@ NO_DECLARATIONS = 'no_declarations'
 
 
 def is_idle(table: GameTable, round_: Round) -> bool:
-    """마감에 닫지 않고 멈출 라운드인가. 기다리는 사람이 있는데 앉은 사람 누구도 선언을 내지 않았다."""
-    if not waiting_for(table, round_):
+    """
+    마감에 닫지 않고 멈출 라운드인가. 낼 사람이 있는데 앉은 사람 누구도 선언을 내지 않았다.
+
+    자리를 비운 사람도 낼 사람으로 본다(not_declared). 모두 자리를 비운 테이블이 라운드마다 서술하지 않고 멈추게 한다.
+    """
+    if not not_declared(table, round_):
         return False
     return all(find_declaration(round_, member.user_id) is None for member in table.members)
 

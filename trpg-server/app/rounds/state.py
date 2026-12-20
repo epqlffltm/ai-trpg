@@ -9,6 +9,7 @@ DB 를 모른다. 이미 읽어 온 테이블, 자리, 라운드를 받아 보�
 쓰러진 사람(HP 0)은 글만 낼 수 있고, 라운드는 그 사람의 선언을 기다리지 않는다.
 새 캐릭터는 열려 있는 라운드에 들어온다(app/tables/replacements.py). 들어온 것은 라운드에 적힌다(arrivals).
 들어온 라운드에는 선언을 내지 않고, 라운드도 그 사람을 기다리지 않는다. 그 라운드의 장면에 아직 없는 인물이다.
+자리를 비운 사람(#1345)은 낼 수 있지만 라운드는 기다리지 않는다(waiting_for 와 not_declared 의 차이).
 """
 
 import uuid
@@ -19,6 +20,7 @@ from app.engine import health
 from app.engine.ruleset import Ruleset
 from app.rounds.errors import Conflict, RoundConflictError
 from app.rounds.models import Declaration, Round, RoundStatus
+from app.tables.away import is_away
 from app.tables.content import snapshot_of
 from app.tables.models import GameTable, TableMember, TableStatus, TurnMode
 
@@ -61,11 +63,23 @@ def find_arrival(round_: Round, user_id: uuid.UUID) -> dict | None:
 
 def waiting_for(table: GameTable, round_: Round) -> list[uuid.UUID]:
     """
-    앉은 사람 중에서 이 라운드에 선언을 내야 하는데 아직 내지 않은 사람들. 들어온 순서다.
+    라운드가 선언을 기다리는 사람들. 들어온 순서다. 이 사람들이 모두 내면 라운드를 닫는다.
 
-    쓰러진 사람은 기다리지 않는다. 한 사람이 쓰러졌다고 테이블이 멈추지 않게 한다.
-    이 라운드에 새 캐릭터를 들인 사람도 기다리지 않는다. 그 캐릭터는 다음 라운드부터 선언을 낸다.
-    차례대로 진행하는 테이블(#287)이면 차례의 주인만 기다린다. 주인이 없는 차례면 아무도 기다리지 않는다.
+    내지 않은 사람(not_declared) 중에서 자리를 비운 사람을 뺀다(#1345). 창을 닫고 떠난 사람 때문에
+    남은 사람이 모두 내고도 마감이나 방장을 기다리지 않게 한다. 자리를 비운 사람도 돌아와 낼 수는 있다.
+    """
+    return [user_id for user_id in not_declared(table, round_) if not is_away(table, user_id)]
+
+
+def not_declared(table: GameTable, round_: Round) -> list[uuid.UUID]:
+    """
+    앉은 사람 중에서 이 라운드에 선언을 낼 수 있는데 아직 내지 않은 사람들. 들어온 순서다. 자리를 비운 사람도 든다.
+
+    화면의 입력과 "아직 선언하지 않은 사람", 자리 비움 세기, 아무도 내지 않은 라운드 멈추기에 쓴다.
+
+    쓰러진 사람은 들지 않는다. 한 사람이 쓰러졌다고 테이블이 멈추지 않게 한다.
+    이 라운드에 새 캐릭터를 들인 사람도 들지 않는다. 그 캐릭터는 다음 라운드부터 선언을 낸다.
+    차례대로 진행하는 테이블(#287)이면 차례의 주인만 든다. 주인이 없는 차례면 아무도 들지 않는다.
     """
     return [
         member.user_id
@@ -86,7 +100,8 @@ def is_ready(table: GameTable, round_: Round) -> bool:
     """
     기다리던 사람이 모두 냈는가. 그리고 앉은 사람 중 누군가는 냈는가.
 
-    기다릴 사람이 아무도 없어도 낸 사람이 없으면 닫지 않는다. 모두 쓰러진 테이블이 저절로 넘어가지 않게 한다.
+    기다릴 사람이 아무도 없어도 낸 사람이 없으면 닫지 않는다.
+    모두 쓰러졌거나 모두 자리를 비운 테이블이 저절로 넘어가지 않게 한다.
     그때는 방장이 닫거나 마감이 닫는다.
     """
     if waiting_for(table, round_):

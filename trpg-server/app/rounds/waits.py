@@ -60,6 +60,8 @@ def someone_else_acted(table: GameTable, round_: Round) -> bool:
     기다리지 않은 사람이 있는가. 기다리기가 아닌 선언을 냈거나, 내야 했는데 내지 않았다.
 
     쓰러진 사람은 선언을 내지 않으므로 세지 않는다. 차례가 오기 전에 쓰러진 사람의 기다리기는 적히지 않았다.
+    자리를 비운 사람(#1345)이 내지 않은 것도 세지 않는다(waiting_for).
+    떠난 사람 때문에 남은 사람의 기다리기가 깨지지 않게 한다.
     """
     if waiting_for(table, round_):
         return True

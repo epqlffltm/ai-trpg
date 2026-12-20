@@ -10,6 +10,8 @@
   - 빼기: 연속 5번이면 서버가 뺀다(떠난 길 away). 떠난 테이블에 남는다. 모두 빼게 되면 아무도 빼지 않는다.
   - 이벤트: member_away(닫힘의 묶음), member_away_removed.
   - 보이기: 앉은 사람마다 연속으로 내지 않은 수(missed_rounds)와 자리 비움(away)을 테이블의 응답에 싣는다.
+  - 기다리기: 라운드는 자리를 비운 사람을 기다리지 않는다. 남은 사람이 모두 내면 닫힌다.
+    그 사람도 낼 수 있고("아직 선언하지 않은 사람"에 든다) 계속 센다. 모두 자리를 비웠으면 마감에 멈춘다.
 """
 
 import uuid
@@ -19,8 +21,9 @@ from fastapi import status
 from httpx import AsyncClient
 from server_core.testing.tokens import SigningKey
 
-from app.rounds import presence
+from app.rounds import pauses, presence
 from app.rounds.models import Declaration, Round
+from app.rounds.state import not_declared, waiting_for
 from app.tables.away import AWAY_ROUNDS, REMOVE_ROUNDS, is_away, missed
 from app.tables.models import GameTable, TableMember, TableSheet, TurnMode
 from tests.test_npc_actions import bearer, declare, events_of, table_url
@@ -45,10 +48,14 @@ def friend(signing_key: SigningKey) -> dict[str, str]:
 
 
 async def play_round(client: AsyncClient, me: dict[str, str], table: dict, narrated) -> None:
-    """방장만 선언하고 방장이 닫는다. 친구는 내지 않은 라운드가 하나 는다."""
+    """
+    방장만 선언하고, 라운드가 아직 열려 있으면 방장이 닫는다. 친구는 내지 않은 라운드가 하나 는다.
+    친구가 자리를 비운 뒤에는 방장의 선언으로 라운드가 닫힌다.
+    """
     await declare(client, me, table, LAUGH)
-    closed = await client.post(table_url(table, '/rounds/current/close'), headers=me)
-    assert closed.status_code == status.HTTP_202_ACCEPTED, closed.text
+    if (await current(client, me, table))['status'] == 'open':
+        closed = await client.post(table_url(table, '/rounds/current/close'), headers=me)
+        assert closed.status_code == status.HTTP_202_ACCEPTED, closed.text
     await narrated()
 
 
@@ -119,6 +126,26 @@ async def test_coming_back_clears_the_away_mark(
     await narrated()
 
     assert seat_of((await client.get(table_url(table), headers=me)).json(), FRIEND) == (0, False)
+
+
+async def test_the_round_does_not_wait_for_someone_away(
+    client: AsyncClient, me: dict[str, str], friend: dict[str, str], narrated
+):
+    table = await start_with(client, me, friend, round_time_limit=60)
+    for _ in range(AWAY_ROUNDS):
+        await play_round(client, me, table, narrated)
+
+    # 자리를 비운 사람도 아직 선언하지 않은 사람이다. 화면이 그 사람에게 입력을 연다
+    assert (await current(client, me, table))['waiting_for'] == [str(ME), str(FRIEND)]
+
+    # 남은 사람이 내면 방장이 닫지 않아도 닫힌다
+    await declare(client, me, table, LAUGH)
+    await narrated()
+
+    closed = (await events_of(client, me, table, 'round_closed'))[-1]
+    # idle 은 내지 않은 사람 모두다. 기다리지 않았어도 센다
+    assert closed['payload'] == {'number': AWAY_ROUNDS + 1, 'idle': [str(FRIEND)], 'reason': 'all_declared'}
+    assert seat_of((await client.get(table_url(table), headers=me)).json(), FRIEND) == (AWAY_ROUNDS + 1, True)
 
 
 async def test_coming_back_starts_charging_again(
@@ -239,3 +266,30 @@ def test_nobody_is_removed_if_it_would_empty_the_table():
 
     assert presence.to_remove(GameTable(members=[one, two], away_counts=all_gone)) == []
     assert presence.to_remove(GameTable(members=[one, two], away_counts={str(two.user_id): REMOVE_ROUNDS})) == [two]
+
+
+def test_someone_away_can_declare_but_is_not_waited_for():
+    here, gone = member_with(), member_with()
+    table = GameTable(members=[here, gone], away_counts={str(gone.user_id): AWAY_ROUNDS})
+
+    assert not_declared(table, round_with()) == [here.user_id, gone.user_id]
+    assert waiting_for(table, round_with()) == [here.user_id]
+    assert waiting_for(table, round_with(here)) == []
+
+
+def test_someone_already_away_keeps_being_counted_until_removed():
+    here, gone = member_with(), member_with()
+    table = GameTable(members=[here, gone], away_counts={str(gone.user_id): REMOVE_ROUNDS - 1})
+
+    presence.count(table, round_with(here), closer_id=None)
+
+    assert presence.to_remove(table) == [gone]
+
+
+def test_a_round_where_everyone_is_away_pauses_instead_of_closing():
+    one, two = member_with(), member_with()
+    table = GameTable(members=[one, two], away_counts={str(one.user_id): AWAY_ROUNDS, str(two.user_id): AWAY_ROUNDS})
+
+    # 기다릴 사람은 없지만 낼 사람은 있다. 아무도 내지 않았으니 마감에 멈춘다. 서술 값 없이 서술하지 않게 한다
+    assert waiting_for(table, round_with()) == []
+    assert pauses.is_idle(table, round_with())
