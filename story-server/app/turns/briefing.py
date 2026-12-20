@@ -9,7 +9,7 @@
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 from pydantic import BaseModel, ConfigDict
 
@@ -127,6 +127,10 @@ class Briefing(Part):
             return ()
         names = (sprite.expression.strip() for sprite in member.character.sprites)
         return tuple(dict.fromkeys(name for name in names if name))
+
+    def absent_from(self, cast: Collection[str]) -> tuple[tuple[str, str], ...]:
+        """판의 인물 가운데 cast(장면의 인물)에 없는 인물들의 (id, 이름). 판의 차례다."""
+        return tuple((member.id, member.character.name) for member in self.cast if member.id not in cast)
 
     def cast_name(self, cast_id: str) -> str:
         """그 id 의 인물의 이름. 없으면 id 그대로다."""

@@ -16,7 +16,7 @@ from app.conversations.schemas import StateOut
 from app.turns.briefing import LoreText
 from app.turns.models import Outcome
 from app.turns.schemas import EarnedAchievementOut
-from app.turns.segments import Segment
+from app.turns.segments import Labels, Segment
 
 
 @dataclass(frozen=True)
@@ -83,8 +83,8 @@ class TurnStart:
     messages: list[ChatMessage]
     # 장면의 인물(인물의 id). 답의 말하는 사람은 이 안에서만 받는다(app/turns/segments.py)
     cast: tuple[str, ...] = ()
-    # 표식의 이름 → 인물의 id(app/turns/segments.py 의 speaker_labels)
-    labels: Mapping[str, str] = field(default_factory=dict)
+    # 표식의 이름 → 인물의 id, 장면에 없는 판의 인물이면 DROPPED(app/turns/segments.py 의 speaker_labels)
+    labels: Labels = field(default_factory=dict)
     # 인물의 id → 고를 수 있는 표정의 이름들(app/turns/segments.py). 표정이 없는 인물은 없다
     expressions: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     # 사람의 말이나 행동 뒤의 상태(응답의 모양). turn 메시지에 싣는다
