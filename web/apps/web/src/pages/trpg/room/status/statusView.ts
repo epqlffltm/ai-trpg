@@ -122,6 +122,16 @@ export function effectsLabel(table: TableDetail, entryId: string): string | null
   return effects.length > 0 ? effects.map((effect) => effectText(table, effect)).join(' · ') : null;
 }
 
+/**
+ * 선언을 내지 않은 사람의 표시(#1345). 서버가 라운드를 닫을 때 센 수와 자리 비움을 그대로 말로 바꾼다.
+ * 자리를 비웠으면 그 사람의 서술 값을 걸지 않는다. 한 번 내지 않은 것은 아직 자리 비움이 아니다. 냈으면 아무것도 보이지 않는다
+ */
+export function awayLabel(member: Pick<TableMember, 'missed_rounds' | 'away'>): string | null {
+  if (member.missed_rounds <= 0) return null;
+  const missed = `${member.missed_rounds}라운드째 선언 없음`;
+  return member.away ? `자리 비움 · ${missed}` : missed;
+}
+
 /** 나를 맨 앞에. 나머지는 들어온 차례 그대로 */
 export function meFirst(members: TableMember[], myId: string | undefined): TableMember[] {
   const mine = members.filter((member) => member.user_id === myId);

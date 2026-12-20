@@ -6644,6 +6644,11 @@ export interface components {
             abilities: {
                 [key: string]: number;
             } | null;
+            /**
+             * Away
+             * @default false
+             */
+            away: boolean;
             character: components["schemas"]["CharacterOut"] | null;
             character_mode: components["schemas"]["CharacterMode"] | null;
             /** Fallen */
@@ -6656,6 +6661,11 @@ export interface components {
              * Format: date-time
              */
             joined_at: string;
+            /**
+             * Missed Rounds
+             * @default 0
+             */
+            missed_rounds: number;
             /** Portrait Id */
             portrait_id?: string | null;
             /** Pregen Index */

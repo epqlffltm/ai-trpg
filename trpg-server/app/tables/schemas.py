@@ -739,6 +739,12 @@ class MemberOut(BaseModel):
     fallen: list[FallenOut]
     # 이 사람이 자기를 겨누는 것을 받아들이는 정도(#803). 모두에게 보인다. 테이블의 것과 견주어 낮은 쪽이 든다
     friendly_fire: FriendlyFire
+    # 선언을 연속으로 내지 않은 라운드의 수(#1345). 서술 값을 걸지 않고 자리에서 빼는 데 쓰는 바로 그 수다.
+    # 라운드가 닫힐 때 바뀐다. 냈거나 기다리지 않은 사람(쓰러짐, 차례가 아님)은 그대로다. 모집 중에는 0 이다
+    missed_rounds: int = 0
+    # 자리를 비운 사람인가. missed_rounds 가 문턱(2)에 닿았다. 다음 라운드부터 이 사람의 서술 값을 걸지 않는다.
+    # 문턱을 화면이 따로 알지 않게 서버가 판단해 싣는다. 연속 5번이면 자리에서 빠져 목록에서 사라진다
+    away: bool = False
     joined_at: datetime
 
 
