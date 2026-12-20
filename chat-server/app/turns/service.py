@@ -84,6 +84,7 @@ from app.ratings import Rating, allowed_ratings
 from app.shortcuts.calls import body_for, model_text
 from app.turns import charging, repository
 from app.turns.charging import HoldDeclined, Settled, Settlement
+from app.turns.echo import EchoHead, strip_echo
 from app.turns.frames import delta_frame, done_frame, expression_frame, failed_frame
 from app.turns.models import DUE_STATUSES, BillingStatus, Generation, Outcome
 from app.turns.prompt import CharacterCard, PersonaCard, build_messages, render_card, with_lore, with_references
@@ -141,6 +142,7 @@ class Collector:
 
     본문만 흘린다. 다음 답 추천의 표식 뒤는 흘리지 않는다(conversation_core/suggestions.py 의 MarkerHold).
     고를 수 있는 표정이 있으면 맨 앞의 표정의 표식을 떼고(conversation_core/expressions.py), 고른 표정을 먼저 알린다.
+    그 뒤 맨 앞에 모델이 흉내 낸 행동 표시([행동])가 있으면 뗀다(echo.py, F29). 이어서 출력에는 하지 않는다.
     """
 
     relay: Relay
@@ -151,9 +153,15 @@ class Collector:
     expressions: Mapping[str, uuid.UUID] = field(default_factory=dict)
     head: ExpressionHead | None = None
     announced: bool = False
+    # 맨 앞의 행동 표시를 떼는 것. 이어서 출력이면 없다
+    echo: EchoHead | None = None
 
     def __call__(self, piece: str) -> None:
-        self.push(self.hold.feed(self.headless(self.trim.feed(piece) if self.trim is not None else piece)))
+        self.push(self.body(self.headless(self.trim.feed(piece) if self.trim is not None else piece)))
+
+    def body(self, text: str) -> str:
+        """표정의 표식을 뗀 글에서 행동 표시를 떼고, 추천의 표식 앞까지를 돌려준다."""
+        return self.hold.feed(self.echo.feed(text) if self.echo is not None else text)
 
     def headless(self, text: str) -> str:
         """맨 앞의 표정의 표식을 떼고 나머지를 돌려준다. 표정이 정해지면 한 번 알린다."""
@@ -180,19 +188,25 @@ class Collector:
     def finish(self) -> str:
         """끝났다. 붙잡아 둔 본문을 마저 흘리고, 지금까지 흘린 본문을 돌려준다."""
         if self.trim is not None:
-            self.push(self.hold.feed(self.headless(self.trim.release())))
+            self.push(self.body(self.headless(self.trim.release())))
         if self.head is not None:
-            self.push(self.hold.feed(self.head.release()))
+            self.push(self.body(self.head.release()))
             self.announce()
+        if self.echo is not None:
+            self.push(self.hold.feed(self.echo.release()))
         self.push(self.hold.release())
         return self.hold.body()
 
 
 def collector_for(start: TurnStart, relay: Relay) -> Collector:
-    """말 한 번의 Collector. 이어서 출력이면 끊긴 답과 겹친 앞부분을 뗀다. 고를 수 있는 표정이 있으면 표식을 찾는다."""
+    """
+    말 한 번의 Collector. 이어서 출력이면 끊긴 답과 겹친 앞부분을 뗀다. 고를 수 있는 표정이 있으면 표식을 찾는다.
+    새 답이면 맨 앞의 행동 표시를 뗀다.
+    """
     trim = OverlapTrim(start.continued.content) if start.continued is not None else None
     head = ExpressionHead() if start.expressions else None
-    return Collector(relay, trim=trim, expressions=start.expressions, head=head)
+    echo = EchoHead() if start.continued is None else None
+    return Collector(relay, trim=trim, expressions=start.expressions, head=head, echo=echo)
 
 
 # --- 만들기. DB 와 바깥을 모른다 ---
@@ -435,11 +449,13 @@ def result_of(
     다 받았으면 모델이 제안한 상태의 변화도 읽는다(받아들이는 것은 저장할 때다). 잘렸으면 버린다.
     previous 는 이어서 출력의 끊긴 답이다. 있으면 되풀이한 앞부분을 떼고 사이에 끼울 것을 붙인 뒤에 나눈다.
     expressions 가 있으면 맨 앞의 표정의 표식을 떼고 고를 수 있는 표정이면 적는다(이어서 출력에는 비어 있다).
+    새 답이면 그 뒤 맨 앞의 행동 표시를 뗀다(echo.py). 흘린 글(Collector)과 같은 규칙이다.
     """
     cost, _ = charge_of(completion, route.price)
     usage = {'input_tokens': completion.input_tokens, 'output_tokens': completion.output_tokens, 'cost_usd': cost}
     text = continued_text(previous, completion.text) if previous is not None else completion.text
     raw, text = split_expression(text) if expressions else (None, text)
+    text = strip_echo(text) if previous is None else text
     expression = match_expression(raw, expressions)
     body, tail = split_answer(text)
     if not body:

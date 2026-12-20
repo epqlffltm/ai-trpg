@@ -151,6 +151,7 @@ export function ConversationRoom({ detail, turns }: Props) {
             onSend={() => void send()}
             onStop={() => void turns.stop()}
             shortcuts={shortcuts}
+            starButton
           />
         </div>
         <div className="chat-room__tools">
