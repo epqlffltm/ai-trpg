@@ -6,11 +6,13 @@
 // 목록이 보이는 동안 입력칸의 위아래 화살표는 고를 것을 옮기고, Enter 는 보내지 않고 고르며, Esc 는 목록을 닫는다(글을 고치면 다시 보인다).
 // 모양은 Stitch 21번: 추천은 번호가 붙은 세로 줄(오른쪽 끝에 화살표), 입력칸과 보내기는 한 장의 칸. chat 과 story 가 함께 쓴다.
 // 번호와 화살표는 꾸밈이라 읽는 프로그램에는 숨긴다(단추의 이름은 추천의 글이다).
+// 별표 단추(F25, starButton 일 때만): 고른 글을 *…* 로 감싸고, 고른 게 없으면 ** 사이에 커서를 둔다. 누른 뒤 입력칸으로 돌아간다.
 
 import { Button } from '@ai-trpg/ui';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { ConversationShortcut } from '../../../api/conversationShortcuts';
 import { TextAreaField } from '../../../components/TextAreaField';
+import { wrapInStars, type Wrapped } from './dialogueFormat';
 import { movedPick, pickedDraft, pickLabel, picksFor } from './shortcutPicks';
 
 export const MESSAGE_MAX = 4000;
@@ -28,9 +30,11 @@ type Props = {
   onStop: () => void;
   /** 고를 수 있는 단축어(#981). 없으면 고르는 목록을 보이지 않는다 */
   shortcuts?: readonly ConversationShortcut[];
+  /** 지문을 쓰는 별표 단추를 보인다(F25, chat) */
+  starButton?: boolean;
 };
 
-export function Composer({ draft, onDraft, suggestions, streaming, disabled, canStop, onSend, onStop, shortcuts = [] }: Props) {
+export function Composer({ draft, onDraft, suggestions, streaming, disabled, canStop, onSend, onStop, shortcuts = [], starButton = false }: Props) {
   const sendable = canSend(draft) && !disabled;
   const input = useRef<HTMLTextAreaElement>(null);
   const [active, setActive] = useState(0);
@@ -38,6 +42,16 @@ export function Composer({ draft, onDraft, suggestions, streaming, disabled, can
   const [closedAt, setClosedAt] = useState<string | null>(null);
   const picks = closedAt === draft ? [] : picksFor(draft, shortcuts);
   const current = Math.min(active, Math.max(picks.length - 1, 0));
+  // 별표로 감싼 뒤 입력칸에 되돌릴 고른 자리. 글이 바뀐 뒤에 놓는다
+  const selection = useRef<Wrapped | null>(null);
+
+  useLayoutEffect(() => {
+    const wanted = selection.current;
+    if (wanted === null || wanted.text !== draft || input.current === null) return;
+    selection.current = null;
+    input.current.focus();
+    input.current.setSelectionRange(wanted.selectionStart, wanted.selectionEnd);
+  }, [draft]);
 
   function write(value: string) {
     setActive(0);
@@ -58,6 +72,14 @@ export function Composer({ draft, onDraft, suggestions, streaming, disabled, can
     else return false;
     event.preventDefault();
     return true;
+  }
+
+  function wrapSelection() {
+    const field = input.current;
+    const wrapped = wrapInStars(draft, field?.selectionStart ?? draft.length, field?.selectionEnd ?? draft.length);
+    if (wrapped.text.length > MESSAGE_MAX) return;
+    selection.current = wrapped;
+    write(wrapped.text);
   }
 
   function submit(event: FormEvent) {
@@ -109,6 +131,11 @@ export function Composer({ draft, onDraft, suggestions, streaming, disabled, can
       ) : null}
       <TextAreaField ref={input} label="보낼 말" rows={3} maxLength={MESSAGE_MAX} value={draft} onChange={(event) => write(event.target.value)} onKeyDown={sendOnEnter} />
       <div className="conversation__send">
+        {starButton ? (
+          <Button variant="quiet" className="conversation__star" aria-label="고른 글을 별표로 감싸기(지문)" onClick={wrapSelection}>
+            *지문*
+          </Button>
+        ) : null}
         {streaming ? (
           <Button variant="secondary" disabled={!canStop} onClick={onStop}>
             멈추기

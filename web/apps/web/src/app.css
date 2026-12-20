@@ -5210,6 +5210,17 @@ details.room-panel[open] > summary {
   font-size: 1.07rem;
 }
 
+/* 대사·지문(F25). 지문(*…*)은 흐린 기울임, 대사("…")는 본문보다 또렷하게. 색만이 아니라 모양(기울임, 굵기)으로도 가른다 */
+.chat-format__action {
+  font-style: italic;
+  color: var(--ui-text-muted);
+}
+
+.chat-format__dialogue {
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
 /* 내 말. 오른쪽에 붙은 말풍선, 진한 테, 오른쪽 아래 모서리만 조금 각지게 */
 .chat-message--user {
   justify-self: end;
@@ -5395,6 +5406,11 @@ details.room-panel[open] > summary {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* 별표 단추(F25)는 보내기와 떨어뜨려 왼쪽 끝에 둔다 */
+.conversation__star {
+  margin-right: auto;
 }
 
 .chat-models {
