@@ -44,7 +44,7 @@ from app.engine.state import StoryState
 from app.engine.world import World, read_world
 from app.turns.briefing import Briefing, read_briefing
 from app.turns.prompt import build_messages, render_card, scene_card
-from app.turns.segments import Segment, render_segments, speaker_labels, split_segments
+from app.turns.segments import Dropped, Segment, render_segments, speaker_labels, split_segments
 
 # 서버의 기본값과 같다(app/core/config.py 의 story_output_limit, story_temperature)
 PARAMS = GenerationParams(max_tokens=1024, temperature=0.9)
@@ -117,9 +117,10 @@ def scene_messages(source: Sample, cast: Sequence[str], event: str, window: list
     return build_messages(card, window)
 
 
-def labels_of(source: Sample, cast: Sequence[str]) -> dict[str, str]:
-    """장면의 인물의 표식 이름 → id."""
-    return speaker_labels((cast_id, source.briefing.cast_name(cast_id)) for cast_id in cast)
+def labels_of(source: Sample, cast: Sequence[str]) -> dict[str, str | Dropped]:
+    """장면의 인물의 표식 이름 → id. 판의 다른 인물은 버린다(서버와 같다)."""
+    present = ((cast_id, source.briefing.cast_name(cast_id)) for cast_id in cast)
+    return speaker_labels(present, source.briefing.absent_from(cast))
 
 
 @dataclass(frozen=True)

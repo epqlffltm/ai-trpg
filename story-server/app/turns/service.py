@@ -99,6 +99,7 @@ from app.turns.providers import Router
 from app.turns.scenes import Staging, replayed, staging
 from app.turns.schemas import EarnedAchievementOut
 from app.turns.segments import (
+    Dropped,
     Segment,
     SegmentStart,
     SegmentText,
@@ -382,9 +383,13 @@ def expressions_for(briefing: Briefing, cast: tuple[str, ...]) -> dict[str, tupl
     return {cast_id: names for cast_id, names in found.items() if names}
 
 
-def labels_for(briefing: Briefing, cast: tuple[str, ...]) -> dict[str, str]:
-    """장면의 인물들의 표식의 이름(id 와 이름) → 인물의 id."""
-    return speaker_labels((cast_id, briefing.cast_name(cast_id)) for cast_id in cast)
+def labels_for(briefing: Briefing, cast: tuple[str, ...]) -> dict[str, str | Dropped]:
+    """
+    장면의 인물들의 표식의 이름(id 와 이름) → 인물의 id. 판의 다른 인물들의 이름은 버리는 줄(DROPPED)을 가리킨다.
+    어느 쪽도 아닌 이름(엑스트라)은 서술로 살린다(F30).
+    """
+    present = ((cast_id, briefing.cast_name(cast_id)) for cast_id in cast)
+    return speaker_labels(present, briefing.absent_from(cast))
 
 
 def user_message(

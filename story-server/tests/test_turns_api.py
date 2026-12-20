@@ -242,6 +242,29 @@ async def test_a_speaker_outside_the_scene_is_dropped(
     assert (await generation_of(session)).dropped_segments == 1
 
 
+async def test_a_line_from_someone_outside_the_world_is_kept_as_narration(
+    client: AsyncClient,
+    app: FastAPI,
+    session: AsyncSession,
+    conversation: dict,
+    router: FakeRouter,
+    billing: FakeBillingServer,
+    mine: dict,
+):
+    router.provider.pieces = ['@상인: 어서 ', '오세요.\n@jun: 나도.\n@미나: 안녕하세요.']
+
+    response = await send(client, mine, conversation)
+    await finished(app)
+
+    done = parse_sse(response.text)[-1][1]['message']
+    assert done['segments'] == [
+        {'speaker': None, 'text': '상인: "어서 오세요."', 'expression': None},
+        {'speaker': 'mina', 'text': '안녕하세요.', 'expression': None},
+    ]
+    # 판의 인물(준)은 장면에 없으니 버린다. 엑스트라는 세지 않는다
+    assert (await generation_of(session)).dropped_segments == 1
+
+
 async def test_an_answer_only_from_outside_the_scene_is_a_failure(
     client: AsyncClient,
     app: FastAPI,
@@ -251,7 +274,8 @@ async def test_an_answer_only_from_outside_the_scene_is_a_failure(
     billing: FakeBillingServer,
     mine: dict,
 ):
-    router.provider.pieces = ['@jun: 아무도 없나?\n@sora: 여기.']
+    # 준은 판의 인물인데 장면(카페)에 없다. id 로도 이름으로도 버린다
+    router.provider.pieces = ['@jun: 아무도 없나?\n@준: 여기.']
 
     response = await send(client, mine, conversation)
     await finished(app)

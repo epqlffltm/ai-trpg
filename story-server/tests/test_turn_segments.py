@@ -17,6 +17,7 @@
 import pytest
 
 from app.turns.segments import (
+    DROPPED,
     Segment,
     SegmentStart,
     SegmentText,
@@ -30,12 +31,20 @@ from app.turns.segments import (
     split_segments,
 )
 
-LABELS = speaker_labels([('mina', '미나'), ('jun', '준')])
+# 장면에는 미나와 준, 판에는 소라도 있다(장면에 없다)
+LABELS = speaker_labels([('mina', '미나'), ('jun', '준')], [('sora', '소라')])
 
 
 def test_labels_take_ids_and_names_case_insensitively():
-    assert LABELS == {'mina': 'mina', 'jun': 'jun', '미나': 'mina', '준': 'jun'}
+    assert LABELS == {'mina': 'mina', 'jun': 'jun', '미나': 'mina', '준': 'jun', 'sora': DROPPED, '소라': DROPPED}
     assert speaker_labels([('Mina', 'MINA')]) == {'mina': 'Mina'}
+
+
+def test_the_scene_cast_comes_before_the_absent():
+    # 장면에 없는 인물의 이름이 장면의 인물의 id 나 이름과 같으면 장면의 인물이다
+    labels = speaker_labels([('mina', '미나')], [('rin', 'mina'), ('mina2', '미나')])
+
+    assert labels == {'mina': 'mina', '미나': 'mina', 'rin': DROPPED, 'mina2': DROPPED}
 
 
 def test_a_name_that_clashes_is_not_a_label():
@@ -86,6 +95,36 @@ def test_blank_lines_and_empty_markers_are_skipped():
     segments, _ = split_segments('\n\n@mina:   \n  @jun:  응.  \r\n\n', LABELS)
 
     assert segments == (Segment('jun', '응.'),)
+
+
+def test_a_name_outside_the_world_is_kept_as_narration():
+    text = '@상인: 어서 오세요.\n@상인: "싸게 드려요."\n@상인:\n@mina: 고마워요.'
+
+    segments, dropped = split_segments(text, LABELS)
+
+    assert segments == (
+        Segment(None, '상인: "어서 오세요."'),
+        Segment(None, '상인: "싸게 드려요."'),
+        Segment('mina', '고마워요.'),
+    )
+    assert dropped == 0
+
+
+def test_an_extra_line_streams_the_same_however_it_is_cut():
+    text = '@상인: 어서 오세요.  \n@mina: 네.'
+    whole, _ = split_segments(text, LABELS)
+
+    for size in (1, 2, 5, len(text)):
+        events, splitter = stream([text[i : i + size] for i in range(0, len(text), size)])
+        assert splitter.segments() == whole == (Segment(None, '상인: "어서 오세요."'), Segment('mina', '네.'))
+        assert events[0] == SegmentStart(None)
+        assert ''.join(event.text for event in events[1:3] if isinstance(event, SegmentText)).startswith('상인: "어서')
+
+
+def test_an_extra_line_does_not_read_an_expression():
+    segments, _ = split_segments('@상인: <expression>웃음</expression>네.', LABELS, {'mina': ('웃음',)})
+
+    assert segments == (Segment(None, '상인: "<expression>웃음</expression>네."'),)
 
 
 def stream(pieces: list[str]) -> tuple[list, SpeakerSplitter]:
@@ -191,7 +230,7 @@ def test_after_a_new_line_an_unmarked_line_is_narration():
 def test_nothing_carried_on_is_no_segments():
     assert continued(['\n   \n'])[1] == ()
     # 장면에 없는 인물의 줄뿐이어도 이어 쓴 것이 없다
-    assert continued(['@nobody: 안녕'])[1] == ()
+    assert continued(['@sora: 안녕'])[1] == ()
 
 
 # --- 표정 ---
