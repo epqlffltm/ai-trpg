@@ -3,10 +3,11 @@
 // 행동 말(이동, 건네기)은 이름 없이 서버가 쓴 글 그대로 보인다.
 // 고치기: 내 말은 새 가지로 고쳐 보내고(답을 다시 받는다, 청구), 상대의 말은 그 자리에서 고친다(청구 없음, "고침" 표시).
 // 행동 말은 서버가 쓴 글이라 고치지 않는다. 받는 중에는 고치지 못한다.
-// 책갈피(#982)는 어느 말에나 달고 뗀다. 받는 중에도 된다(흘러 들어오는 답에는 없다).
+// 책갈피(#982)는 어느 말에나 달고 뗀다. 받는 중에도 된다(흘러 들어오는 답에는 없다). 단추는 말의 메뉴(…) 안에 있고(F26),
+// 단 말에는 머리 줄의 표시에 "책갈피"가 붙는다.
 // 장면 그림(#983)은 상대의 답에만 그린다. 그 대화에서 그리는 중이면 막는다. 그린 그림은 말 아래에 보인다.
 // 단추에는 한 장의 값을 싣고, 그 서버에서 그릴 수 없으면(available 이 거짓) 단추를 숨긴다.
-// 모양은 Stitch 21번: 말마다 머리 줄(왼쪽에 이름표와 표시, 오른쪽에 대안 넘기기·고치기·책갈피·그림), 그 아래 글과 바뀐 것.
+// 모양은 Stitch 21번: 말마다 머리 줄(왼쪽에 이름표와 표시, 오른쪽에 대안 넘기기·고치기·그림·메뉴), 그 아래 글과 바뀐 것.
 
 import { Button } from '@ai-trpg/ui';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ import { messageAnchor } from './bookmarksView';
 import { BookmarkToggle } from './BookmarkToggle';
 import { alternativeView, changeLines, speakerName } from './conversationView';
 import { MessageEditor } from './MessageEditor';
+import { MessageMenu } from './MessageMenu';
 import { MessageSnapshots, SnapshotButton } from './MessageSnapshots';
 import { canOfferSnapshot } from './snapshotsView';
 
@@ -52,7 +54,7 @@ export function MessageItem({ message, detail, streaming, busy, onBranch, onEdit
     <li id={messageAnchor(message.id)} className={`chat-message chat-message--${message.role}`} aria-busy={streaming || undefined}>
       <div className="chat-message__head">
         {speaker ? <p className="chat-message__speaker">{speaker}</p> : null}
-        <MessageMarks message={message} streaming={streaming} />
+        <MessageMarks message={message} streaming={streaming} marked={marked} />
         <div className="chat-message__tools">
           {streaming ? null : <Alternatives message={message} busy={busy} onBranch={onBranch} />}
           {editable && !editing ? (
@@ -60,8 +62,21 @@ export function MessageItem({ message, detail, streaming, busy, onBranch, onEdit
               고치기
             </Button>
           ) : null}
-          {streaming ? null : <BookmarkToggle marked={marked} disabled={false} onToggle={() => onBookmark(message)} />}
           {drawable ? <SnapshotButton price={drawPrice} disabled={drawBlocked} onDraw={() => onDraw(message.id)} /> : null}
+          {streaming ? null : (
+            <MessageMenu label={speaker ? `${speaker}의 말 메뉴` : '이 말의 메뉴'}>
+              {(close) => (
+                <BookmarkToggle
+                  marked={marked}
+                  disabled={false}
+                  onToggle={() => {
+                    onBookmark(message);
+                    close();
+                  }}
+                />
+              )}
+            </MessageMenu>
+          )}
         </div>
       </div>
       {editing ? (
@@ -81,8 +96,13 @@ export function MessageItem({ message, detail, streaming, busy, onBranch, onEdit
   );
 }
 
-function MessageMarks({ message, streaming }: { message: ConversationMessage; streaming: boolean }) {
-  const marks = [streaming ? '쓰는 중' : null, !streaming && message.status === 'partial' ? '끊긴 답' : null, message.edited ? '고침' : null].filter(Boolean);
+function MessageMarks({ message, streaming, marked }: { message: ConversationMessage; streaming: boolean; marked: boolean }) {
+  const marks = [
+    streaming ? '쓰는 중' : null,
+    !streaming && message.status === 'partial' ? '끊긴 답' : null,
+    message.edited ? '고침' : null,
+    marked && !streaming ? '책갈피' : null,
+  ].filter(Boolean);
   if (marks.length === 0) return null;
   return <p className="hint chat-message__marks">{marks.join(' · ')}</p>;
 }

@@ -5434,6 +5434,32 @@ details.room-panel[open] > summary {
   display: none;
 }
 
+/* 말의 메뉴(…, F26). 단추 아래 오른쪽 끝에 붙여 펼친다. 대사창의 다른 말 위로 뜬다 */
+.message-menu {
+  position: relative;
+}
+
+.message-menu__list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 8em;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.message-menu__list .ui-button {
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
 .chat-snapshots {
   display: grid;
   gap: 6px;

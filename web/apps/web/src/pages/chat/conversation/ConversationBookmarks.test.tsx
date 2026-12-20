@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/chat/conversation/ConversationBookmarks.test.tsx
-// 책갈피(#982). 말 아래의 단추로 달고 떼고, 창에서 그 자리로 가고(지금 가지에 없으면 가지를 바꾼다) 메모를 고치고 뗀다.
+// 책갈피(#982). 말의 메뉴(…, F26) 안의 단추로 달고 떼고, 창에서 그 자리로 가고(지금 가지에 없으면 가지를 바꾼다) 메모를 고치고 뗀다.
 // 가득 찼다는 서버의 답을 알린다. 순수한 함수.
 
 import { screen, waitFor, within } from '@testing-library/react';
@@ -44,17 +44,49 @@ afterEach(() => {
 });
 
 describe('책갈피', () => {
-  it('말 아래의 단추로 달고 다시 누르면 뗀다', async () => {
+  it('말마다 책갈피 단추를 늘어놓지 않고 메뉴(…)에 둔다', async () => {
+    bookmarksServer([]);
+    renderApp(`/chat/conversations/${ID}`);
+
+    const item = within((await screen.findByText('비가 오네요.')).closest('li') as HTMLElement);
+    expect(item.queryByRole('button', { name: '책갈피' })).toBeNull();
+    const menu = item.getByRole('button', { name: /메뉴$/ });
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(menu);
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(item.getByRole('button', { name: '책갈피' })).toBeInTheDocument();
+
+    // Esc 로 접으면 초점이 메뉴 단추로 돌아온다
+    await userEvent.keyboard('{Escape}');
+    expect(item.queryByRole('button', { name: '책갈피' })).toBeNull();
+    expect(menu).toHaveFocus();
+
+    // 메뉴 밖을 누르면 접는다
+    await userEvent.click(menu);
+    await userEvent.click(document.body);
+    expect(item.queryByRole('button', { name: '책갈피' })).toBeNull();
+  });
+
+  it('메뉴의 단추로 달고 다시 누르면 뗀다. 단 말에는 표시가 붙는다', async () => {
     const { seen } = bookmarksServer([]);
     renderApp(`/chat/conversations/${ID}`);
 
     const answer = await screen.findByText('비가 오네요.');
     const item = within(answer.closest('li') as HTMLElement);
+    await userEvent.click(item.getByRole('button', { name: /메뉴$/ }));
     await userEvent.click(item.getByRole('button', { name: '책갈피' }));
-    expect(await item.findByRole('button', { name: '책갈피 떼기' })).toHaveAttribute('aria-pressed', 'true');
+    // 고르면 메뉴를 접는다
+    expect(item.queryByRole('button', { name: /^책갈피/ })).toBeNull();
+    expect(await item.findByText('책갈피')).toHaveClass('chat-message__marks');
+
+    await userEvent.click(item.getByRole('button', { name: /메뉴$/ }));
+    expect(item.getByRole('button', { name: '책갈피 떼기' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(item.getByRole('button', { name: '책갈피 떼기' }));
 
-    expect(await item.findByRole('button', { name: '책갈피' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(item.queryByText('책갈피')).toBeNull());
+    await userEvent.click(item.getByRole('button', { name: /메뉴$/ }));
+    expect(item.getByRole('button', { name: '책갈피' })).toHaveAttribute('aria-pressed', 'false');
     expect(requests(seen, 'PUT', `${BOOKMARKS}/${M(3)}`)[0]?.body).toEqual({ note: '' });
     expect(requests(seen, 'DELETE', `${BOOKMARKS}/${M(3)}`)).toHaveLength(1);
   });
@@ -114,8 +146,9 @@ describe('책갈피', () => {
     bookmarksServer([], { [`PUT ${BOOKMARKS}/${M(3)}`]: () => json(409, { detail: '가득', code: 'bookmarks_full' }) });
     renderApp(`/chat/conversations/${ID}`);
 
-    const answer = await screen.findByText('비가 오네요.');
-    await userEvent.click(within(answer.closest('li') as HTMLElement).getByRole('button', { name: '책갈피' }));
+    const item = within((await screen.findByText('비가 오네요.')).closest('li') as HTMLElement);
+    await userEvent.click(item.getByRole('button', { name: /메뉴$/ }));
+    await userEvent.click(item.getByRole('button', { name: '책갈피' }));
 
     expect(await screen.findByText(/책갈피가 가득 찼습니다/)).toBeInTheDocument();
   });
