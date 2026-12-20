@@ -1,6 +1,7 @@
 // web/apps/web/src/pages/trpg/room/TableRoom.test.tsx
 // 테이블 방(B6)의 대기실과 스트림. 붙는 번호, 스트림의 채팅과 입력 중, 쓰기, 이벤트가 오면 다시 읽기,
 // 다시 붙을 때의 Last-Event-ID, 토큰 만료, 시작, 나가기, 앉아 있지 않게 됨을 본다.
+// 다른 사람이 캐릭터를 정하면 오는 seats_changed 로 테이블을 다시 읽는다.
 // 진행 중인 방을 다른 곳으로 떠나기 전에 묻는다(#1344). 나가기, 자리 지키기, 닫기.
 
 import { screen, within } from '@testing-library/react';
@@ -31,6 +32,24 @@ function open(routes: Record<string, (request: SeenRequest) => Response> = {}, r
 
 function streams(seen: SeenRequest[]): SeenRequest[] {
   return seen.filter((request) => request.url.startsWith(`${BASE}/stream`));
+}
+
+/** 붙은 뒤 LATER_MS 가 지나서 글 하나를 보내는 스트림. 요청이 끊길 때까지 닫지 않는다 */
+const LATER_MS = 800;
+
+function laterStream(request: SeenRequest, chunk: () => string): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(': connected\n\n'));
+      const timer = setTimeout(() => controller.enqueue(encoder.encode(chunk())), LATER_MS);
+      request.signal?.addEventListener('abort', () => {
+        clearTimeout(timer);
+        controller.error(new DOMException('aborted', 'AbortError'));
+      });
+    },
+  });
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 }
 
 afterEach(() => {
@@ -206,6 +225,26 @@ describe('TableRoom', () => {
     await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
 
     expect(await screen.findByText('1번째 장면')).toBeInTheDocument();
+  });
+
+  it('다른 사람이 캐릭터를 정하면(seats_changed) 테이블을 다시 읽어 방장의 시작하기가 켜진다', async () => {
+    // 캐릭터 정하기는 기록에 적지 않는다. 이벤트 없이 내용 없는 알림만 온다.
+    // 붙을 때의 다시 읽기와 섞이지 않게, 붙고 한참 뒤에 정하고 알린다
+    let chosen = false;
+    const host = member(ME, { is_host: true, character: { name: '렌', description: '' } });
+    const other = (named: boolean) => member(OTHER, named ? { character: { name: '미아', description: '' } } : {});
+    open({
+      [`GET ${BASE}`]: () => json(200, tableDetail(TABLE_ID, { members: [host, other(chosen)], member_count: 2 })),
+      [`GET ${BASE}/stream`]: (request) =>
+        laterStream(request, () => {
+          chosen = true;
+          return sse('seats_changed', {});
+        }),
+    });
+    renderApp(`/trpg/tables/${TABLE_ID}`);
+
+    expect(await screen.findByRole('button', { name: '시작하기' })).toBeDisabled();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: '시작하기' })).toBeEnabled(), { timeout: 3000 });
   });
 
   it('나가면 로비로 간다', async () => {

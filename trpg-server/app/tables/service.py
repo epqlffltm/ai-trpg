@@ -332,6 +332,7 @@ async def set_character(
     프리젠을 가져갔다가 직접 만든 캐릭터로 바꾸면, 그 프리젠은 다시 고를 수 있게 된다.
     능력치를 직접 정했다가 다른 방식으로 바꾸면, 적어 둔 능력치는 지워진다.
     숫자(시트)는 여기서 주지 않는다. 게임을 시작할 때 준다. 직접 정한 능력치는 그때까지 자리에 적어 둔다.
+    기록(이벤트)에는 적지 않고, 다른 사람의 화면이 다시 읽도록 스트림에만 알린다(announce_seats).
 
     진행 중에는 이 길로 캐릭터를 바꾸지 못한다. 캐릭터가 죽은 사람이 새 캐릭터를 들이는 길은 따로 있다
     (app/tables/replacements.py). 캠페인에서 넘긴 캐릭터로 앉은 자리는 바꾸지 못한다(character_carried).
@@ -341,7 +342,18 @@ async def set_character(
     await campaign_seating.require_not_carried(session, table.id, user_id)
     chosen = accept_character(table, snapshot_of(table), member, data)
     write_character(member, chosen)
+    await announce_seats(session, table)
     return await save(session, table)
+
+
+async def announce_seats(session: AsyncSession, table: GameTable) -> None:
+    """
+    테이블의 스트림에 "자리가 바뀌었다"를 보낸다. 커밋될 때 나간다.
+
+    모집 중의 캐릭터 정하기는 기록에 적지 않는다(시작할 때 한 번 적는다). 그래서 이벤트가 없고,
+    이 신호가 없으면 방장의 화면이 그 사람을 "캐릭터 안 정함"으로 계속 보고 시작하기를 막는다.
+    """
+    await signals.publish(session, Signal(table_id=table.id, kind=Kind.SEATS))
 
 
 async def depart(session: AsyncSession, table: GameTable, member: TableMember) -> None:

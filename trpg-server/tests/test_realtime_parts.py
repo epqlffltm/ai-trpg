@@ -22,10 +22,12 @@ from app.realtime.hub import Hub
 from app.realtime.router import read_cursor
 from app.realtime.service import (
     NARRATION_FRAME,
+    SEATS_FRAME,
     SNAPSHOT_FRAME,
     Cursor,
     live_frames,
     narration_frames,
+    seats_frames,
     snapshot_frames,
     typing_frames,
     wake_interval,
@@ -400,4 +402,29 @@ def test_snapshot_changes_come_after_typing_and_pieces():
         'typing',
         NARRATION_FRAME,
         SNAPSHOT_FRAME,
+    ]
+
+
+def test_a_seats_signal_survives_the_channel():
+    signal = Signal(table_id=TABLE, kind=Kind.SEATS)
+
+    assert signals.decode(signals.encode(signal)) == signal
+
+
+def test_seat_changes_become_one_frame_without_an_id():
+    received = {Signal(table_id=TABLE, kind=Kind.SEATS), Signal(table_id=TABLE, kind=Kind.SNAPSHOTS), piece(0)}
+
+    (frame,) = seats_frames(received)
+
+    assert (frame.event, frame.data, frame.id) == (SEATS_FRAME, '{}', None)
+    assert seats_frames({Signal(table_id=TABLE, kind=Kind.SNAPSHOTS)}) == []
+
+
+def test_seat_changes_come_last_among_the_live_frames():
+    received = {Signal(table_id=TABLE, kind=Kind.SEATS), Signal(table_id=TABLE, kind=Kind.SNAPSHOTS), piece(0)}
+
+    assert [frame.event for frame in live_frames(received, viewer_id=TABLE)] == [
+        NARRATION_FRAME,
+        SNAPSHOT_FRAME,
+        SEATS_FRAME,
     ]
