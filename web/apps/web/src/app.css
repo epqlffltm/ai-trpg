@@ -2388,6 +2388,18 @@ a.ui-button {
   }
 }
 
+/* 넓은 화면의 대화창은 340px 이다. 받는 사람·쪽지 칸·보내기를 한 줄에 두면 쪽지 칸이 50px 안팎으로 줄어
+ * 쓴 글이 보이지 않는다. 받는 사람을 한 줄 전체로 올리고 그 아래에 쪽지 칸과 보내기를 둔다 */
+@media (min-width: 1280px) {
+  .room__chat .whisper__form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .room__chat .whisper__form > select {
+    grid-column: 1 / -1;
+  }
+}
+
 .room__side {
   display: grid;
   gap: var(--ui-gap);
