@@ -114,6 +114,8 @@ export function member(userId: string, extra: Record<string, unknown> = {}) {
     sheet: null,
     fallen: [],
     friendly_fire: 'off',
+    missed_rounds: 0,
+    away: false,
     joined_at: '2026-10-22T00:00:00Z',
     ...extra,
   };

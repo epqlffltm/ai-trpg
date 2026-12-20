@@ -87,6 +87,30 @@ describe('StatusPanel', () => {
     expect(names).toEqual(['렌', '미아']);
   });
 
+  it('일행·기록은 선언을 내지 않은 사람에게 그 수와 자리 비움을 붙인다', async () => {
+    open({
+      [`GET ${BASE}`]: () =>
+        json(
+          200,
+          tableDetail(TABLE_ID, {
+            status: 'playing',
+            members: [
+              member(OTHER, { character: { name: '미아', description: '' }, sheet: sheet(), missed_rounds: 2, away: true }),
+              member(ME, { is_host: true, character: { name: '렌', description: '' }, sheet: sheet() }),
+            ],
+          }),
+        ),
+    });
+    renderApp(`/trpg/tables/${TABLE_ID}`);
+
+    const status = await panel();
+    await userEvent.click(status.getByRole('button', { name: /일행·기록/ }));
+
+    expect(await status.findByText(/자리 비움 · 2라운드째 선언 없음/)).toBeInTheDocument();
+    // 낸 사람(나)에게는 붙지 않는다
+    expect(status.getAllByText(/선언 없음/)).toHaveLength(1);
+  });
+
   it('펼친 창의 단추를 다시 누르면 접혀 아무 창도 펼쳐져 있지 않다', async () => {
     open();
     renderApp(`/trpg/tables/${TABLE_ID}`);

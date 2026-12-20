@@ -6,6 +6,7 @@ import type { Sheet, SheetInjury, TableDetail, TableMap, TableMember } from '../
 import { ME, member, OTHER, RULES, sheet, tableDetail } from '../../../../test/tableFixtures';
 import { nextOpenTab, tabForKey } from './statusTabs';
 import {
+  awayLabel,
   clockLabel,
   conditionOf,
   deathSaveProgress,
@@ -134,5 +135,13 @@ describe('nextOpenTab', () => {
     const press = { key: 'c', ctrlKey: false, altKey: false, metaKey: false, targetTag: 'BODY', targetEditable: false };
     expect(tabForKey(press)).toBe('mine');
     expect(tabForKey({ ...press, key: 'L' })).toBe('party');
+  });
+});
+
+describe('awayLabel', () => {
+  it('낸 사람은 아무것도 없고, 한 번은 수만, 자리를 비웠으면 자리 비움과 수를 보인다', () => {
+    expect(awayLabel({ missed_rounds: 0, away: false })).toBeNull();
+    expect(awayLabel({ missed_rounds: 1, away: false })).toBe('1라운드째 선언 없음');
+    expect(awayLabel({ missed_rounds: 3, away: true })).toBe('자리 비움 · 3라운드째 선언 없음');
   });
 });

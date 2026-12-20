@@ -3026,6 +3026,11 @@ a.ui-button {
   font-weight: 600;
 }
 
+/* 자리를 비운 사람(#1345). 글자를 굵게만 한다. 색만으로 알리지 않는다 */
+.status-card__away {
+  font-weight: 600;
+}
+
 .status-card__abilities summary {
   cursor: pointer;
   font-size: 0.9em;

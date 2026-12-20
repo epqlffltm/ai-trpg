@@ -8924,6 +8924,11 @@
             ],
             "title": "Abilities"
           },
+          "away": {
+            "default": false,
+            "title": "Away",
+            "type": "boolean"
+          },
           "character": {
             "anyOf": [
               {
@@ -8962,6 +8967,11 @@
             "format": "date-time",
             "title": "Joined At",
             "type": "string"
+          },
+          "missed_rounds": {
+            "default": 0,
+            "title": "Missed Rounds",
+            "type": "integer"
           },
           "portrait_id": {
             "anyOf": [

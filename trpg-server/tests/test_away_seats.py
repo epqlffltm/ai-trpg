@@ -9,6 +9,7 @@
   - 값: 연속 2번 내지 않은 사람은 다음 라운드부터 청구가 없다. 돌아와 내면 그다음 라운드부터 다시 건다.
   - 빼기: 연속 5번이면 서버가 뺀다(떠난 길 away). 떠난 테이블에 남는다. 모두 빼게 되면 아무도 빼지 않는다.
   - 이벤트: member_away(닫힘의 묶음), member_away_removed.
+  - 보이기: 앉은 사람마다 연속으로 내지 않은 수(missed_rounds)와 자리 비움(away)을 테이블의 응답에 싣는다.
 """
 
 import uuid
@@ -77,6 +78,47 @@ async def test_someone_who_misses_two_rounds_is_not_charged(
     assert str(FRIEND) in [
         member['user_id'] for member in (await client.get(table_url(table), headers=me)).json()['members']
     ]
+
+
+def seat_of(detail: dict, user_id: uuid.UUID) -> tuple[int, bool]:
+    """테이블의 응답에서 그 사람의 (연속으로 내지 않은 수, 자리 비움)."""
+    (seat,) = [member for member in detail['members'] if member['user_id'] == str(user_id)]
+    return seat['missed_rounds'], seat['away']
+
+
+async def test_everyone_sees_who_is_away_and_for_how_long(
+    client: AsyncClient, me: dict[str, str], friend: dict[str, str], narrated
+):
+    table = await start_with(client, me, friend, round_time_limit=60)
+    detail = (await client.get(table_url(table), headers=me)).json()
+    assert (seat_of(detail, ME), seat_of(detail, FRIEND)) == ((0, False), (0, False))
+
+    seen = []
+    for _ in range(AWAY_ROUNDS):
+        await play_round(client, me, table, narrated)
+        detail = (await client.get(table_url(table), headers=me)).json()
+        seen.append((seat_of(detail, ME), seat_of(detail, FRIEND)))
+
+    # 한 번은 세기만 하고, 두 번째에 자리 비움이 된다. 값을 걸지 않는 판단과 같은 수다
+    assert seen == [((0, False), (1, False)), ((0, False), (AWAY_ROUNDS, True))]
+    # 자리를 비운 사람 자신도 같은 것을 본다
+    assert seat_of((await client.get(table_url(table), headers=friend)).json(), FRIEND) == (AWAY_ROUNDS, True)
+
+
+async def test_coming_back_clears_the_away_mark(
+    client: AsyncClient, me: dict[str, str], friend: dict[str, str], narrated
+):
+    table = await start_with(client, me, friend, round_time_limit=60)
+    for _ in range(AWAY_ROUNDS):
+        await play_round(client, me, table, narrated)
+
+    await declare(client, friend, table, LAUGH)
+    # 내기만 해서는 그대로다. 라운드가 닫힐 때 0 으로 돌아간다
+    assert seat_of((await client.get(table_url(table), headers=me)).json(), FRIEND) == (AWAY_ROUNDS, True)
+    await declare(client, me, table, LAUGH)
+    await narrated()
+
+    assert seat_of((await client.get(table_url(table), headers=me)).json(), FRIEND) == (0, False)
 
 
 async def test_coming_back_starts_charging_again(

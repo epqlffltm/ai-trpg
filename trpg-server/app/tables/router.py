@@ -79,6 +79,7 @@ from app.tables import (
     wearing,
     whisper_notices,
 )
+from app.tables.away import is_away, missed
 from app.tables.content import snapshot_of
 from app.tables.errors import (
     MemberNotFoundError,
@@ -527,6 +528,8 @@ def to_member(
         sheet=to_sheet(member.sheet, catalog, ruleset, member.user_id == viewer_id),
         fallen=[to_fallen(sheet) for sheet in member.fallen],
         friendly_fire=FriendlyFire(member.friendly_fire),
+        missed_rounds=missed(table, member.user_id),
+        away=is_away(table, member.user_id),
         joined_at=member.joined_at,
     )
 
