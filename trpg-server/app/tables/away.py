@@ -17,8 +17,8 @@ REMOVE_ROUNDS = 5
 
 
 def missed(table: GameTable, user_id: uuid.UUID) -> int:
-    """그 사람이 연속으로 내지 않은 라운드의 수."""
-    return int(table.away_counts.get(str(user_id), 0))
+    """그 사람이 연속으로 내지 않은 라운드의 수. 아직 저장하지 않은 테이블(칸이 비어 있음)이면 0 이다."""
+    return int((table.away_counts or {}).get(str(user_id), 0))
 
 
 def is_away(table: GameTable, user_id: uuid.UUID) -> bool:

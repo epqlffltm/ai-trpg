@@ -108,6 +108,7 @@ from app.rounds.state import (
     is_awaited,
     is_overdue,
     is_ready,
+    not_declared,
     require_open,
     require_playing,
     require_started,
@@ -374,7 +375,7 @@ def begin_closing(
     deadlines.record_failures(session, table, overdue, group)
     quest_goals.record_changes(session, table, after_overdue, group)
     achievements.record_achievements(session, table, earned, group)
-    idle = [str(user_id) for user_id in waiting_for(table, round_)]
+    idle = [str(user_id) for user_id in not_declared(table, round_)]
     newly_away = presence.count(table, round_, closer_id)
     payload = {'number': round_.number, 'idle': idle, 'reason': reason}
     recorder.record(session, table, EventType.ROUND_CLOSED, actor_id=closer_id, payload=payload, group=group)
