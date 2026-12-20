@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/story/StoryBookmarks.test.tsx
-// 장면(D2)의 책갈피(#982). 말 아래의 단추로 달고, 행동 줄의 "책갈피" 창에서 그 자리로 간다.
+// 장면(D2)의 책갈피(#982). 말의 메뉴(…, F26) 안의 단추로 달고, 행동 줄의 "책갈피" 창에서 그 자리로 간다.
 // 지금 가지에 없는 말이면 가지를 바꾼다. 창의 몸은 chat 과 같다(ConversationBookmarks.test.tsx 가 자세히 본다).
 
 import { screen, waitFor, within } from '@testing-library/react';
@@ -63,12 +63,14 @@ afterEach(() => {
 });
 
 describe('장면의 책갈피', () => {
-  it('말 아래의 단추로 단다', async () => {
+  it('말마다 단추를 늘어놓지 않고, 답의 메뉴(…)의 단추로 단다', async () => {
     const { seen } = signedIn([]);
     renderApp(`/story/sessions/${SESSION}`);
 
-    const answer = await screen.findByText('안녕.');
-    await userEvent.click(within(answer.closest('li') as HTMLElement).getByRole('button', { name: '책갈피' }));
+    const item = within((await screen.findByText('안녕.')).closest('li') as HTMLElement);
+    expect(item.queryByRole('button', { name: '책갈피' })).toBeNull();
+    await userEvent.click(item.getByRole('button', { name: '이 답의 메뉴' }));
+    await userEvent.click(item.getByRole('button', { name: '책갈피' }));
 
     await waitFor(() => expect(requests(seen, 'PUT', `${BOOKMARKS}/${M(2)}`)).toHaveLength(1));
   });
