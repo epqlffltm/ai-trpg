@@ -29,6 +29,8 @@ export type StreamHandlers = {
   onPreview: (chunk: PreviewChunk) => void;
   /** 장면 그림이 바뀌었다(scene_snapshot, #983). 그림 목록을 다시 읽는다 */
   onSnapshot: () => void;
+  /** 모집 중에 누가 캐릭터를 정했다(seats_changed). 테이블을 다시 읽는다 */
+  onSeats: () => void;
   onStop: (reason: StopReason) => void;
 };
 
@@ -133,6 +135,7 @@ function deliver(message: Parameters<typeof routeMessage>[0], handlers: StreamHa
   else if (routed.kind === 'typing') handlers.onTyping(routed.userId);
   else if (routed.kind === 'preview') handlers.onPreview(routed.chunk);
   else if (routed.kind === 'snapshot') handlers.onSnapshot();
+  else if (routed.kind === 'seats') handlers.onSeats();
 }
 
 function stop(reason: StopReason, setStatus: (status: StreamStatus) => void, handlers: () => StreamHandlers): void {

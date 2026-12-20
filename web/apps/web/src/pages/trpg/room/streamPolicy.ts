@@ -68,6 +68,7 @@ export type Routed =
   | { kind: 'typing'; userId: string }
   | { kind: 'preview'; chunk: PreviewChunk }
   | { kind: 'snapshot' }
+  | { kind: 'seats' }
   | { kind: 'ignore' };
 
 export function routeMessage(message: SseMessage): Routed {
@@ -88,6 +89,9 @@ export function routeMessage(message: SseMessage): Routed {
     case 'scene_snapshot':
       // 장면 그림이 바뀌었다(#983). 내용이 없다. 받은 쪽이 목록을 다시 읽는다
       return { kind: 'snapshot' };
+    case 'seats_changed':
+      // 모집 중에 누가 캐릭터를 정했다. 기록(이벤트)에는 적지 않아 내용이 없다. 받은 쪽이 테이블을 다시 읽는다
+      return { kind: 'seats' };
     default:
       return { kind: 'ignore' };
   }

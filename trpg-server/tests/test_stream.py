@@ -97,12 +97,23 @@ async def open_duo(client: AsyncClient, me: dict[str, str], friend: dict[str, st
     return table
 
 
-async def start(client: AsyncClient, me: dict[str, str], friend: dict[str, str], table: dict) -> None:
-    """둘이 캐릭터를 정하고 테이블을 시작한다. 이벤트가 셋(시작, 서술, 열림) 더 적힌다."""
-    await client.put(table_url(table, '/character'), json={'name': '엘프'}, headers=me)
-    await client.put(table_url(table, '/character'), json={'name': '영애'}, headers=friend)
+async def choose_characters(client: AsyncClient, me: dict[str, str], friend: dict[str, str], table: dict) -> None:
+    """둘이 캐릭터를 정한다. 이벤트는 적히지 않고, 스트림에는 자리가 바뀌었다(seats_changed)가 간다."""
+    for headers, name in ((me, '엘프'), (friend, '영애')):
+        response = await client.put(table_url(table, '/character'), json={'name': name}, headers=headers)
+        assert response.status_code == status.HTTP_200_OK, response.text
+
+
+async def start_only(client: AsyncClient, me: dict[str, str], table: dict) -> None:
+    """캐릭터를 정한 테이블을 시작한다. 이벤트가 셋(시작, 서술, 열림) 더 적힌다."""
     started = await client.post(table_url(table, '/start'), headers=me)
     assert started.status_code == status.HTTP_200_OK, started.text
+
+
+async def start(client: AsyncClient, me: dict[str, str], friend: dict[str, str], table: dict) -> None:
+    """둘이 캐릭터를 정하고 테이블을 시작한다. 이벤트가 셋(시작, 서술, 열림) 더 적힌다."""
+    await choose_characters(client, me, friend, table)
+    await start_only(client, me, table)
 
 
 async def say(client: AsyncClient, headers: dict[str, str], table: dict, content: str) -> None:
@@ -150,10 +161,11 @@ async def test_a_new_chat_message_arrives_at_once(client: AsyncClient, me: dict,
 
 async def test_new_events_arrive_at_once_in_order(client: AsyncClient, me: dict, friend: dict, connect):
     table = await open_duo(client, me, friend)
+    await choose_characters(client, me, friend, table)
     reader = connect(table, FRIEND, Cursor(events=2))
     await reader.settle()
 
-    await start(client, me, friend, table)
+    await start_only(client, me, table)
 
     frames = await reader.take(3)
     assert kinds(frames) == ['table_started', 'gm_narration', 'round_opened']
@@ -172,6 +184,37 @@ async def test_everyone_at_the_table_gets_it(client: AsyncClient, me: dict, frie
     # 쓴 사람에게도 온다. 화면은 번호를 보고 이미 띄운 글인지 안다
     assert (await mine.next()).id == '2-1-0'
     assert (await friends.next()).id == '2-1-0'
+
+
+async def test_choosing_a_character_tells_everyone_to_read_the_table_again(
+    client: AsyncClient, me: dict, friend: dict, connect
+):
+    table = await open_duo(client, me, friend)
+    mine, friends = connect(table, ME, Cursor(events=2)), connect(table, FRIEND, Cursor(events=2))
+    await mine.settle()
+    await friends.settle()
+
+    response = await client.put(table_url(table, '/character'), json={'name': '영애'}, headers=friend)
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+    # 기록에는 적지 않는다(시작할 때 한 번 적는다). 내용도 번호도 없는 알림이 방장에게도, 정한 사람에게도 간다.
+    # 방장의 화면은 이것을 받고 테이블을 다시 읽어 시작하기를 켠다
+    for reader in (mine, friends):
+        frame = await reader.next()
+        assert (frame.event, frame.data, frame.id) == ('seats_changed', '{}', None)
+        assert await reader.is_quiet()
+
+
+async def test_a_failed_character_choice_sends_no_signal(client: AsyncClient, me: dict, friend: dict, connect):
+    table = await open_duo(client, me, friend)
+    reader = connect(table, ME, Cursor(events=2))
+    await reader.settle()
+
+    # 없는 프리젠이라 받아들이지 않는다. 되돌려진 트랜잭션의 신호는 나가지 않는다
+    response = await client.put(table_url(table, '/character'), json={'pregen_index': 5}, headers=friend)
+    assert response.status_code != status.HTTP_200_OK
+
+    assert await reader.is_quiet()
 
 
 async def test_another_table_does_not_wake_this_one(client: AsyncClient, me: dict, friend: dict, connect):

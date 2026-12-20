@@ -3332,7 +3332,7 @@ uv run python -m scripts.models fallback gpt-6-luna --cancel
 | `carried_items_left` | 캠페인의 다음 편이 시작할 때, 넘긴 캐릭터의 소지품 가운데 이 편의 판에 없는 물건을 옮기지 못했다(#481 B). 사람마다 하나. 행한 사람이 없다. 시작(`table_started`)에 이어진다. 그 물건은 이 편에 없고 이 편이 끝날 때의 넘길 것에도 들지 않는다 | `user_id`, `character_name`, `items`: 물건마다 `entry_id`, `name`(앞 편의 판의 이름. 이 칸이 생기기 전에 넘긴 것은 빈 글자), `count` |
 | `table_ended` | 테이블이 끝났다 | |
 
-모집 중에 캐릭터를 정하는 것은 적지 않는다. 시작할 때의 명단(`table_started`)에 한 번 적힌다.
+모집 중에 캐릭터를 정하는 것은 적지 않는다. 시작할 때의 명단(`table_started`)에 한 번 적힌다. 대신 스트림에 내용 없는 `seats_changed` 를 보내 다른 사람의 화면이 테이블을 다시 읽게 한다.
 진행 중에 새 캐릭터를 들이는 것은 적는다(`character_joined`). 명단이 바뀌는 일이다.
 AI 호출은 AI 를 붙일 때 더한다.
 
@@ -3455,6 +3455,7 @@ data: {"reason": "table_ended"}
 | `typing` | 누가 채팅을 입력 중이다. `{"user_id": "..."}`. `id` 가 없다 |
 | `narration_preview` | 쓰이는 중인 서술의 조각. `{"round": 3, "attempt": 1, "seq": 0, "text": "..."}`. `id` 가 없다. 아래 [서술의 미리 보기](#서술의-미리-보기) |
 | `scene_snapshot` | 테이블의 장면 그림이 바뀌었다(그리기 시작, 다 그림, 실패, #983). `{}`. `id` 가 없다. 화면은 `GET /tables/{id}/snapshots` 를 다시 읽는다. 그린 사람에게도 간다. 한 묶음에 여럿이면 하나만 간다([장면 그림](#장면-그림)) |
+| `seats_changed` | 모집 중에 누가 캐릭터를 정했다. `{}`. `id` 가 없다. 캐릭터 정하기는 이벤트로 적지 않으므로 이것만 간다. 화면은 `GET /tables/{id}` 를 다시 읽는다(방장의 시작하기가 바로 켜진다). 정한 사람에게도 간다. 한 묶음에 여럿이면 하나만 간다 |
 | `closed` | 서버가 스트림을 닫는다. `reason`: `not_seated`(나갔거나 내보내졌다), `table_ended`, `token_expired`(새 토큰으로 다시 붙는다), `server_shutdown`(서버가 꺼진다. 잠깐 쉬었다가 다시 붙는다) |
 
 `:` 로 시작하는 줄은 주석이다. 15초마다 `: ping` 이 간다. 써 봐야 연결이 죽었는지 알고, 중간의 프록시가 조용한 연결을 끊지 않는다.

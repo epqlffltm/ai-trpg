@@ -64,6 +64,7 @@ WHISPER_FRAME = 'whisper'
 TYPING_FRAME = 'typing'
 NARRATION_FRAME = 'narration_preview'
 SNAPSHOT_FRAME = 'scene_snapshot'
+SEATS_FRAME = 'seats_changed'
 CLOSED_FRAME = 'closed'
 
 
@@ -185,9 +186,24 @@ def snapshot_frames(received: set[Notice]) -> list[Frame]:
     return [Frame(event=SNAPSHOT_FRAME, data='{}')] if changed else []
 
 
+def seats_frames(received: set[Notice]) -> list[Frame]:
+    """
+    받은 신호 중 "자리가 바뀌었다"를 메시지 하나로 바꾼다. 여럿이 와도 하나다. id 를 붙이지 않는다.
+
+    무엇이 바뀌었는지 싣지 않는다. 받는 쪽은 테이블(GET /tables/{id})을 다시 읽는다. 바꾼 사람 자신에게도 간다.
+    """
+    changed = any(isinstance(signal, Signal) and signal.kind == Kind.SEATS for signal in received)
+    return [Frame(event=SEATS_FRAME, data='{}')] if changed else []
+
+
 def live_frames(received: set[Notice], viewer_id: uuid.UUID) -> list[Frame]:
-    """받은 신호 중 저장하지 않는 것들을 메시지로 바꾼다. 입력 중, 서술의 조각, 장면 그림의 차례다."""
-    return typing_frames(received, viewer_id) + narration_frames(received) + snapshot_frames(received)
+    """받은 신호 중 저장하지 않는 것들을 메시지로 바꾼다. 입력 중, 서술의 조각, 장면 그림, 자리의 차례다."""
+    return (
+        typing_frames(received, viewer_id)
+        + narration_frames(received)
+        + snapshot_frames(received)
+        + seats_frames(received)
+    )
 
 
 async def read_events(session: AsyncSession, table_id: uuid.UUID, cursor: Cursor) -> tuple[list[Frame], bool]:
