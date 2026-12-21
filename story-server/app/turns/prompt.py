@@ -21,6 +21,7 @@ from html.parser import HTMLParser
 from ai_core.provider import ChatMessage, Role
 from conversation_core.expressions import CLOSE as EXPRESSION_CLOSE
 from conversation_core.expressions import OPEN as EXPRESSION_OPEN
+from conversation_core.markers import CHANGES_MARKER
 from conversation_core.suggestions import instruction as suggestions_instruction
 from conversation_core.window import Turn
 
@@ -256,6 +257,23 @@ def format_section(scene: SceneCard) -> str:
     return '\n'.join(['[쓰는 법]', *(line for line in lines if line)])
 
 
+def found_section() -> str:
+    """
+    [즉흥 물건] 블록(F27). 사용자가 판에 없는 소품을 주웠으면 본문 뒤 <changes> 에 한 줄로 제안하게 한다.
+    소지품에 넣을지는 사람이 정한다. 서버가 이름을 검사한다(app/engine/found.py).
+    """
+    return '\n'.join(
+        [
+            '[즉흥 물건]',
+            '사용자가 이 장면에서 작은 물건을 직접 집어 들었으면, 본문을 다 쓴 뒤 새 줄에 '
+            f'{CHANGES_MARKER} 를 쓰고 그 아래에 한 줄을 쓴다.',
+            'found 물건의 이름 | 어디서 주웠는지',
+            '이름은 20자 안의 짧은 이름이다. 사용자의 소지품에 이미 있거나 이야기의 중요한 물건이면 쓰지 않는다.',
+            '주운 것이 없으면 쓰지 않는다. 소지품에 넣을지는 사용자가 정한다. 본문에 이 줄을 쓰지 않는다.',
+        ]
+    )
+
+
 def suggestions_section() -> str:
     """[다음 답 추천] 블록. 선택지는 말 조각이 아니라서 표식을 붙이지 않게 한다(app/turns/segments.py)."""
     return '\n'.join(
@@ -304,6 +322,8 @@ def render_card(
     lore: str | None = None,
     memory: str | None = None,
     story: str | None = None,
+    found: bool = False,
+    images: str | None = None,
 ) -> str:
     """
     시스템 메시지(카드). 지킬 것, 세계관, 사용자, 지금, 장면의 인물, 로어북, 장면 지시, 쓰는 법의 차례다.
@@ -311,6 +331,8 @@ def render_card(
     persona 가 있으면 사용자가 누구인지 적는다(세션에 가져온 페르소나). lore 는 고른 로어북의 블록이다.
     memory 는 기억 메모의 블록이다(사용자 뒤, 지금 앞. app/memory/service.py 의 render_memory).
     story 는 밀려난 말의 요약인 "[앞의 줄거리]" 다(기억 앞. app/memory/summaries.py 의 render_story).
+    found 면 쓰는 법 뒤에 즉흥 물건의 제안 지시를 붙인다(F27, found_section).
+    images 는 그림 목록의 [그림] 블록이다(conversation_core/images.py, F28). 쓰는 법 뒤에 둔다.
     """
     sections = [
         '\n'.join(RULES),
@@ -323,6 +345,8 @@ def render_card(
         lore,
         f'[장면 지시]\n{scene.event.strip()}' if scene.event.strip() else None,
         format_section(scene),
+        images,
+        found_section() if found else None,
         suggestions_section() if suggest else None,
     ]
     return '\n\n'.join(section for section in sections if section)

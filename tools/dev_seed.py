@@ -50,10 +50,9 @@ GAME = '/api/v1/game'
 
 SEED_TITLE = '[견본] 잿빛 수도원'
 
-# 본인인증(가짜 업체). 토큰은 fake:<DI>:<생일> 이다. 생일은 성년이라 결제(충전)를 할 수 있다
+# 본인인증(가짜 업체). 토큰은 fake:<DI> 이다. 생일은 가짜 업체가 정하고 기본이 성인이라 결제(충전)를 할 수 있다(F2)
 IDENTITY_PATH = '/api/v1/auth/identity/verify'
 IDENTITY_TOKEN_PREFIX = 'fake:'
-ADULT_BIRTHDAY = '1990-01-01'
 TABLE_TITLE = '[견본] 목요일 모임'
 
 # 계정. 아이디와 닉네임은 인증 서버의 규칙(영문 소문자·숫자·밑줄 4~20 자, 닉네임 2~20 자)에 맞는다
@@ -188,7 +187,7 @@ def error_code(text: str) -> str | None:
 
 def identity_token(account: Account) -> str:
     """가짜 본인확인 업체의 토큰. 계정마다 다른 사람(DI)이고 성년이다. 같은 계정이면 늘 같은 토큰이다"""
-    return f'{IDENTITY_TOKEN_PREFIX}{account.username}:{ADULT_BIRTHDAY}'
+    return f'{IDENTITY_TOKEN_PREFIX}{account.username}'
 
 
 def verify_identity(proxy: str, account: Account) -> str:

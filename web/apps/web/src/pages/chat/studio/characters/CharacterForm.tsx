@@ -15,7 +15,7 @@ type Props = {
   saved: boolean;
   /** 칸에 고칠 것이 있어 보내지 않는다 */
   blocked: boolean;
-  onSubmit: () => void;
+  onSubmit: () => void | Promise<unknown>;
   children: ReactNode;
   /** 저장 옆의 단추(지우기 같은 것) */
   actions?: ReactNode;
@@ -24,7 +24,7 @@ type Props = {
 export function CharacterForm({ label, busy, problem, saved, blocked, onSubmit, children, actions }: Props) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!blocked) onSubmit();
+    if (!blocked) void onSubmit();
   }
 
   return (

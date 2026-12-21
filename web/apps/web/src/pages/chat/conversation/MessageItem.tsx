@@ -5,7 +5,8 @@
 // 행동 말은 서버가 쓴 글이라 고치지 않는다. 받는 중에는 고치지 못한다.
 // 책갈피(#982)는 어느 말에나 달고 뗀다. 받는 중에도 된다(흘러 들어오는 답에는 없다). 단추는 말의 메뉴(…) 안에 있고(F26),
 // 단 말에는 머리 줄의 표시에 "책갈피"가 붙는다.
-// 글은 *지문* 과 "대사" 를 나눠 그린다(F25, MessageContent). 행동 말은 서버가 쓴 글이라 그대로다.
+// 글은 *지문* 과 "대사" 를 나눠 그리고, {img:코드} 는 캐릭터의 그림 목록의 그림으로 바꾼다(F25, F28, MessageContent).
+// 행동 말은 서버가 쓴 글이라 그대로다.
 // 장면 그림(#983)은 상대의 답에만 그린다. 그 대화에서 그리는 중이면 막는다. 그린 그림은 말 아래에 보인다.
 // 단추에는 한 장의 값을 싣고, 그 서버에서 그릴 수 없으면(available 이 거짓) 단추를 숨긴다.
 // 모양은 Stitch 21번: 말마다 머리 줄(왼쪽에 이름표와 표시, 오른쪽에 대안 넘기기·고치기·그림·메뉴), 그 아래 글과 바뀐 것.
@@ -17,6 +18,7 @@ import type { ConversationDetail, ConversationMessage } from '../../../api/types
 import { messageAnchor } from './bookmarksView';
 import { BookmarkToggle } from './BookmarkToggle';
 import { alternativeView, changeLines, speakerName } from './conversationView';
+import { imageLookup } from '../../../components/images/imageTokens';
 import { MessageContent } from './MessageContent';
 import { MessageEditor } from './MessageEditor';
 import { MessageMenu } from './MessageMenu';
@@ -84,7 +86,7 @@ export function MessageItem({ message, detail, streaming, busy, onBranch, onEdit
       {editing ? (
         <MessageEditor message={message} busy={busy} onSubmit={(content) => void submit(content)} onCancel={() => setEditing(false)} />
       ) : (
-        <MessageContent text={message.content} role={message.role} />
+        <MessageContent text={message.content} role={message.role} images={imageLookup(detail.character.document.images)} />
       )}
       {changes.length > 0 ? (
         <ul className="chat-message__changes" aria-label="바뀐 것">

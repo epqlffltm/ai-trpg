@@ -11,6 +11,7 @@ export type CharacterTab =
   | 'items'
   | 'affection'
   | 'images'
+  | 'codes'
   | 'sprites'
   | 'scenes'
   | 'lorebooks'
@@ -28,6 +29,7 @@ const TAB_LABELS: Record<CharacterTab, string> = {
   items: '물건',
   affection: '호감도',
   images: '그림',
+  codes: '그림 코드',
   sprites: '캐릭터 그림',
   scenes: '이벤트 씬',
   lorebooks: '로어북',
@@ -45,6 +47,7 @@ export const CHARACTER_TABS: CharacterTab[] = [
   'items',
   'affection',
   'images',
+  'codes',
   'sprites',
   'scenes',
   'lorebooks',

@@ -281,6 +281,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/story/conversations/{conversation_id}/found-items/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Found Item
+         * @description 즉흥 물건 하나를 버린다(F27). 지금 가지의 끝의 상태에서 뺀다. 판의 물건은 버리지 못한다.
+         *     없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.
+         */
+        post: operations["drop_found_item_api_v1_story_conversations__conversation_id__found_items_drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/story/conversations/{conversation_id}/found-items/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Picture Found Item
+         * @description 즉흥 물건에 내가 올린 그림을 붙이거나(image_id) 뗀다(null, F28-b). 그림은 asset 서버에 먼저 올린다.
+         *     없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.
+         */
+        post: operations["picture_found_item_api_v1_story_conversations__conversation_id__found_items_picture_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/story/conversations/{conversation_id}/messages": {
         parameters: {
             query?: never;
@@ -638,6 +680,29 @@ export interface paths {
          *     done 의 말은 이어 붙인 그 답 전체다. 다 쓰면 complete, 또 끊기면 partial 이라 다시 이어 쓸 수 있다.
          */
         post: operations["continue_message_api_v1_story_messages__message_id__continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/story/messages/{message_id}/found-item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Found Item
+         * @description 답이 제안한 즉흥 물건을 소지품에 넣거나(take: true) 둔다(F27). 모델을 부르지 않고 청구하지 않는다.
+         *     그 답이 지금 가지의 끝이어야 한다(409 not_latest). 제안이 없거나 이미 골랐으면 409 found_not_offered,
+         *     넣을 수 없으면 422(found_full, found_not_allowed, found_world_item, found_bad_name), 말이 없으면 404,
+         *     답을 쓰는 중이면 409 generation_in_progress 다.
+         */
+        post: operations["decide_found_item_api_v1_story_messages__message_id__found_item_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1053,6 +1118,24 @@ export interface components {
             kind: "choose";
         };
         /**
+         * CodedImageOut
+         * @description 그림 목록의 한 줄(F28). 코드와 이름(빈 글일 수 있다)으로 그림을 찾는다. 설명과 고르는 방식은 싣지 않는다.
+         */
+        CodedImageOut: {
+            /** Code */
+            code: string;
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
          * ConfessAction
          * @description 장면에 있는 인물 하나에게 고백한다. 성공과 실패는 엔진이 정한다.
          */
@@ -1265,6 +1348,60 @@ export interface components {
             name: string;
         };
         /**
+         * FoundDecisionIn
+         * @description 답의 즉흥 물건을 넣을까(true) 둘까(false, F27).
+         */
+        FoundDecisionIn: {
+            /** Take */
+            take: boolean;
+        };
+        /**
+         * FoundDecisionOut
+         * @description [넣기]·[두기]의 결과. 그 답의 제안(바뀐 상태)과 가지의 끝의 상태.
+         */
+        FoundDecisionOut: {
+            found_item: components["schemas"]["FoundItemOut"];
+            state: components["schemas"]["StateOut"];
+        };
+        /**
+         * FoundDropIn
+         * @description 버릴 즉흥 물건. 상태의 items 의 키(found:이름)다(F27).
+         */
+        FoundDropIn: {
+            /** Item */
+            item: string;
+        };
+        /**
+         * FoundItemOut
+         * @description 모델이 제안한 즉흥 물건. 이름, 어디서 주웠는지(빈 글일 수 있다), 상태.
+         */
+        FoundItemOut: {
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            status: components["schemas"]["FoundItemStatus"];
+        };
+        /**
+         * FoundItemStatus
+         * @description 즉흥 물건의 제안의 상태(F27).
+         * @enum {string}
+         */
+        FoundItemStatus: "offered" | "taken" | "left";
+        /**
+         * FoundPictureIn
+         * @description 즉흥 물건에 붙일 그림(F28-b). asset 서버에 올린 그림의 id 이고, null 이면 뗀다.
+         */
+        FoundPictureIn: {
+            /** Image Id */
+            image_id: string | null;
+            /** Item */
+            item: string;
+        };
+        /**
          * GiveAction
          * @description 장면에 있는 인물 하나에게 가진 물건 하나를 건넨다. 호감도가 얼마나 바뀌는지는 엔진이 정한다.
          */
@@ -1461,6 +1598,7 @@ export interface components {
             ending_id?: string | null;
             /** Event Id */
             event_id?: string | null;
+            found_item?: components["schemas"]["FoundItemOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -1681,6 +1819,7 @@ export interface components {
             ending_id?: string | null;
             /** Event Id */
             event_id?: string | null;
+            found_item?: components["schemas"]["FoundItemOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -2092,6 +2231,10 @@ export interface components {
             day: number;
             /** Ending */
             ending: string | null;
+            /** Found Images */
+            found_images?: {
+                [key: string]: string;
+            };
             /** Items */
             items: {
                 [key: string]: number;
@@ -2215,6 +2358,8 @@ export interface components {
             events: components["schemas"]["EventOut"][];
             /** Image Id */
             image_id: string | null;
+            /** Images */
+            images?: components["schemas"]["CodedImageOut"][];
             /** Intro Html */
             intro_html: string;
             /** Items */
@@ -2747,6 +2892,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description 입력이 틀렸다 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    drop_found_item_api_v1_story_conversations__conversation_id__found_items_drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundDropIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateOut"];
+                };
+            };
+            /** @description 입력이 틀렸다 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    picture_found_item_api_v1_story_conversations__conversation_id__found_items_picture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundPictureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateOut"];
                 };
             };
             /** @description 입력이 틀렸다 */
@@ -3358,6 +3573,41 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+            /** @description 입력이 틀렸다 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    decide_found_item_api_v1_story_messages__message_id__found_item_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoundDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundDecisionOut"];
                 };
             };
             /** @description 입력이 틀렸다 */

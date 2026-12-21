@@ -139,6 +139,7 @@ def render_card(
     expressions: Sequence[str] = (),
     changes: str | None = None,
     lore: str | None = None,
+    images: str | None = None,
 ) -> str:
     """
     시스템 메시지(카드). 지킬 것, 캐릭터, 사용자, 시작 상황, 앞의 줄거리(story), 기억(memory), 지금(scene),
@@ -147,6 +148,7 @@ def render_card(
     지시는 suggest 일 때만 넣는다. expressions 가 있으면 표정을 고르는 지시를 넣는다(conversation_core/expressions.py).
     changes 는 모델이 제안할 수 있는 상태의 변화의 지시다(app/world/proposals.py 의 render_offer, #676).
     lore 는 고른 로어북의 항목이다(conversation_core/lorebook.py, #672). 기억 메모 뒤, 지금 앞에 둔다.
+    images 는 그림 목록의 [그림] 블록이다(conversation_core/images.py, F28). 지금 뒤, 표정 앞에 둔다.
     지시를 맨 끝에 두어 본문을 다 쓴 뒤의 일임을 분명히 한다.
     """
     sections = [
@@ -158,6 +160,7 @@ def render_card(
         memory,
         lore,
         scene,
+        images,
         f'[표정]\n{expression_instruction(expressions)}' if expressions else None,
         f'[상태 바꾸기]\n{changes}' if changes else None,
         f'[다음 답 추천]\n{instruction()}' if suggest else None,

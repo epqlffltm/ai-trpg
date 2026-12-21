@@ -34,11 +34,13 @@ from accounts.identity_providers import (
     IdentityResult,
     IdentityTokenError,
     IdentityUnavailableError,
+    birthday_for_age,
     get_identity_provider,
 )
 from accounts.identity_status import UNVERIFIED, IdentityStatus, identity_status_of, status_from
 from accounts.models import (
     EmailCode,
+    FakeIdentityBirth,
     IdentityVerification,
     OutgoingMail,
     SecurityEvent,
@@ -91,31 +93,39 @@ def claims_of(access_token: str) -> dict:
     return jwt.decode(access_token, options={'verify_signature': False})
 
 
-class FakeProviderTests(SimpleTestCase):
-    def test_reads_the_di_and_the_birth_date(self):
-        result = FakeIdentityProvider().verify('fake:Abc+/=_-123:2001-02-03')
+class FakeProviderTests(TestCase):
+    def test_an_unwritten_person_is_thirty(self):
+        result = FakeIdentityProvider().verify('fake:Abc+/=_-123')
 
-        self.assertEqual(result, IdentityResult(di='Abc+/=_-123', birth_date=date(2001, 2, 3)))
+        today = korean_today()
+        self.assertEqual(result, IdentityResult(di='Abc+/=_-123', birth_date=birthday_for_age(today, 30)))
 
-    def test_refuses_anything_else(self):
+    def test_a_written_birth_date_wins(self):
+        FakeIdentityBirth.objects.create(di='young', birth_date=date(2015, 4, 1))
+
+        self.assertEqual(FakeIdentityProvider().verify('fake:young').birth_date, date(2015, 4, 1))
+
+    def test_the_token_cannot_carry_a_birth_date(self):
+        # 예전 모양(fake:<DI>:<생일>)은 받지 않는다. 창에서 나이를 속이지 못한다(F2)
         refused = [
             '',
-            'fake::2001-02-03',
-            'fake:abc',
-            'fake:abc:2001-2-3',
-            'fake:abc:2001-02-30',
-            'fake:a b:2001-02-03',
-            'fake:abc:2001-02-03\n',
-            'real:abc:2001-02-03',
-            f'fake:{"a" * 129}:2001-02-03',
+            'fake:',
+            'fake:abc:2001-02-03',
+            'fake:a b',
+            'fake:abc\n',
+            'real:abc',
+            f'fake:{"a" * 129}',
         ]
         for token in refused:
             with self.subTest(token), self.assertRaises(IdentityTokenError):
                 FakeIdentityProvider().verify(token)
 
+    def test_a_leap_day_today_gives_the_day_before(self):
+        self.assertEqual(birthday_for_age(date(2028, 2, 29), 30), date(1998, 2, 28))
+
     def test_a_disabled_provider_never_verifies(self):
         with self.assertRaises(IdentityUnavailableError):
-            DisabledIdentityProvider().verify(identity_token())
+            DisabledIdentityProvider().verify('fake:person-1')
 
     def test_the_setting_picks_the_provider(self):
         with override_settings(IDENTITY_PROVIDER='disabled'):

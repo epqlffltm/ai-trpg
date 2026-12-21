@@ -228,6 +228,19 @@ def add_state(session: AsyncSession, message_id: uuid.UUID, state: dict) -> None
     session.add(MessageState(message_id=message_id, state=state))
 
 
+async def put_state(session: AsyncSession, message_id: uuid.UUID, state: dict) -> None:
+    """
+    말에 상태(JSON)를 붙이거나, 이미 있으면 바꾼다(즉흥 물건을 넣고 버릴 때, app/turns/found_items.py).
+    커밋은 서비스가 한다.
+    """
+    statement = insert(MessageState).values(message_id=message_id, state=state)
+    await session.execute(
+        statement.on_conflict_do_update(
+            index_elements=[MessageState.message_id], set_={'state': statement.excluded.state}
+        )
+    )
+
+
 async def alternatives(
     session: AsyncSession, conversation_id: uuid.UUID, parent_ids: Sequence[uuid.UUID | None]
 ) -> dict[uuid.UUID | None, list[uuid.UUID]]:

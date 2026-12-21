@@ -83,6 +83,12 @@ export function WorldBasicsTab({ world }: { world: StoryWorldDetail }) {
         checked={draft.referencesAllowed}
         onChange={(event) => update({ referencesAllowed: event.target.checked })}
       />
+      <Checkbox
+        label="주운 물건을 소지품에 넣게 하기"
+        description="이야기 속에서 집어 든 소품(시계, 조약돌 같은 것)을 사용자가 소지품에 넣을 수 있습니다. 이야기의 물건과 같은 이름은 막고, 조건과 엔딩에는 쓰이지 않습니다."
+        checked={draft.foundItemsAllowed}
+        onChange={(event) => update({ foundItemsAllowed: event.target.checked })}
+      />
     </StudioForm>
   );
 }

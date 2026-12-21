@@ -12,7 +12,7 @@ import { isAuthPath } from '../../auth/safeReturnPath';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../test/fakeFetch';
 import { renderApp } from '../../test/renderApp';
 import { ME } from '../../test/tableFixtures';
-import { birthDateForAge, fakeIdentityToken, koreanToday } from '../identity/identityProvider';
+import { fakeIdentityToken } from '../identity/identityProvider';
 import { describeConsentProblem, describeRequestProblem, LINK_INVALID } from './guardianProblem';
 import { parseGuardianLink } from './guardianLink';
 import { GUARDIAN_FAKE_DI } from './guardianPresets';
@@ -113,30 +113,28 @@ describe('보호자에게 부탁하기', () => {
 });
 
 describe('보호자의 링크', () => {
-  it('로그인 없이 링크를 열고, 성년 전이면 막고, 성인 보호자로 인증하면 동의한다', async () => {
+  it('로그인 없이 링크를 열고, 성년 전이면 막고, 성인 보호자면 동의한다', async () => {
     let answer = json(403, { detail: 'x', code: 'guardian_not_adult' });
     const { seen } = guardian({ [`POST ${GUARDIAN}/consent`]: () => answer });
     renderApp('/guardian/consent#token=c-1');
 
     // 사이트 이름은 "이매망량의 서재"(Stitch 41번)
     expect(await screen.findByText('만 19세 미만의 회원이 이매망량의 서재에서 충전하려고 보호자의 동의를 부탁했습니다.')).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: '성년 전(만 18세, 막힘)' }));
-    await userEvent.click(screen.getByRole('button', { name: '이 사람으로 동의하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '인증하고 동의하기' }));
     expect(await screen.findByText(/보호자 본인의 휴대폰으로 인증해 주세요/)).toBeInTheDocument();
 
     answer = json(200, { detail: '동의를 적었습니다.' });
-    await userEvent.click(screen.getByRole('button', { name: '성인 보호자(만 45세)' }));
-    await userEvent.click(screen.getByRole('button', { name: '이 사람으로 동의하기' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증하고 동의하기' }));
     expect(await screen.findByRole('heading', { name: '동의했습니다' })).toBeInTheDocument();
-    expect(sent(seen, `${GUARDIAN}/consent`)[1]).toEqual({ consent_token: 'c-1', identity_token: fakeIdentityToken(GUARDIAN_FAKE_DI, birthDateForAge(koreanToday(), 45)) });
+    expect(sent(seen, `${GUARDIAN}/consent`)[1]).toEqual({ consent_token: 'c-1', identity_token: fakeIdentityToken(GUARDIAN_FAKE_DI) });
   });
 
   it('쓸 수 없는 링크면 까닭을 적고 창을 거둔다. 글자가 없는 링크는 열지 않는다', async () => {
     guardian({ [`POST ${GUARDIAN}/consent`]: () => json(400, { detail: 'x', code: 'guardian_link_invalid' }) });
     const { unmount } = renderApp('/guardian/consent#token=old');
-    await userEvent.click(await screen.findByRole('button', { name: '이 사람으로 동의하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '인증하고 동의하기' }));
     expect(await screen.findByText(LINK_INVALID)).toBeInTheDocument();
-    expect(screen.queryByRole('form', { name: '시험용 본인확인' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '시험용 본인확인' })).toBeNull();
     unmount();
 
     renderApp('/guardian/consent');

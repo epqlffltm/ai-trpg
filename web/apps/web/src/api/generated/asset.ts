@@ -1838,6 +1838,11 @@ export interface components {
             /** Image Id */
             image_id?: string | null;
             /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImage"][];
+            /**
              * Intro Html
              * @default
              */
@@ -1938,6 +1943,11 @@ export interface components {
             id: string;
             /** Image Id */
             image_id: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImageDocument"][];
             /** Intro Html */
             intro_html: string;
             /** Items */
@@ -2012,6 +2022,11 @@ export interface components {
             greeting: string;
             /** Image Id */
             image_id: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImageDocument"][];
             /** Intro Html */
             intro_html: string;
             /**
@@ -2137,6 +2152,8 @@ export interface components {
             greeting?: string | null;
             /** Image Id */
             image_id?: string | null;
+            /** Images */
+            images?: components["schemas"]["CodedImage"][] | null;
             /** Intro Html */
             intro_html?: string | null;
             /** Items */
@@ -2207,6 +2224,64 @@ export interface components {
             id: string;
             /** Text */
             text: string;
+        };
+        /**
+         * CodedImage
+         * @description 그림 목록의 한 줄. code 가 없으면 서버가 짓는다.
+         */
+        CodedImage: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
+         * CodedImageDocument
+         * @description 판에 굳힌 그림 목록의 한 줄. 코드는 늘 있다.
+         */
+        CodedImageDocument: {
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "auto" | "manual";
+            /**
+             * Name
+             * @default
+             */
+            name: string;
         };
         /**
          * Condition
@@ -4101,9 +4176,19 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["Event"][];
+            /**
+             * Found Items Allowed
+             * @default true
+             */
+            found_items_allowed: boolean;
             genre: components["schemas"]["Genre"];
             /** Image Id */
             image_id?: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImage"][];
             /**
              * Intro Html
              * @default
@@ -4226,6 +4311,11 @@ export interface components {
             endings: components["schemas"]["Ending"][];
             /** Events */
             events: components["schemas"]["Event"][];
+            /**
+             * Found Items Allowed
+             * @default true
+             */
+            found_items_allowed: boolean;
             genre: components["schemas"]["Genre"];
             /** Hidden At */
             hidden_at?: string | null;
@@ -4236,6 +4326,11 @@ export interface components {
             id: string;
             /** Image Id */
             image_id: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImageDocument"][];
             /** Intro Html */
             intro_html: string;
             /** Items */
@@ -4313,9 +4408,19 @@ export interface components {
             events: components["schemas"]["EventDocument"][];
             /** Format */
             format: number;
+            /**
+             * Found Items Allowed
+             * @default true
+             */
+            found_items_allowed: boolean;
             genre: components["schemas"]["Genre"];
             /** Image Id */
             image_id: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImageDocument"][];
             /** Intro Html */
             intro_html: string;
             /** Items */
@@ -4548,9 +4653,13 @@ export interface components {
             endings?: components["schemas"]["Ending"][] | null;
             /** Events */
             events?: components["schemas"]["Event"][] | null;
+            /** Found Items Allowed */
+            found_items_allowed?: boolean | null;
             genre?: components["schemas"]["Genre"] | null;
             /** Image Id */
             image_id?: string | null;
+            /** Images */
+            images?: components["schemas"]["CodedImage"][] | null;
             /** Intro Html */
             intro_html?: string | null;
             /** Items */

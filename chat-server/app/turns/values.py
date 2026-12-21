@@ -91,6 +91,8 @@ class TurnStart:
     action: SavedMessage | None = None
     # 모델이 고를 수 있는 표정과 그 캐릭터 그림(app/world/sprites.py 의 expression_images). 비어 있으면 고르지 않는다
     expressions: Mapping[str, uuid.UUID] = field(default_factory=dict)
+    # 답의 {img:…} 를 거를 코드·이름 → 코드(F28, conversation_core/images.py). 비어 있으면 모두 지운다
+    images: Mapping[str, str] = field(default_factory=dict)
     # 답을 쓰기 전의 판과 상태. 모델의 제안을 받아들일 때 쓴다(차례를 쥔 동안 상태는 바뀌지 않는다)
     world: WorldBase | None = None
     # 로어북을 뜻으로 찾아 더할 바탕. 모델을 부르기 직전에 찾아 카드의 "[로어북]" 을 바꾼다. 로어북이 없으면 None

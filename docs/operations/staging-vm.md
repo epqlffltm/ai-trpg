@@ -314,10 +314,27 @@ docker compose exec billing-server /app/prices set narration.gemma4-26b-a4b.i0.o
 docker compose exec billing-server /app/prices list
 ```
 
-**[VM] 운영자 계정.** 관리 계정을 만들고, 관리자 화면에서 `operators` 그룹에 넣는다.
+**화면에 모델이 보이려면 셋 다 한다.** 들이기(`sync`), 켜기(`enable`), 가격표(`prices set`). 하나라도 빠지면 화면의 모델 고르기에 나오지 않는다. `sync --dry-run` 은 아무것도 들이지 않는다. 마치면 그 서버를 다시 띄운다(`docker compose restart trpg-server chat-server story-server`).
+
+**[VM] 운영자 계정.** 관리 계정을 만들고 `operators` 그룹에 넣는다. 관리자 화면보다 셸 한 줄이 쉽다(아이디를 바꿔 넣는다).
 
 ```bash
 docker compose exec auth-server python manage.py createsuperuser
+docker compose exec auth-server python manage.py shell -c "from django.contrib.auth.models import Group; from accounts.models import User; User.objects.get(username='epqlffltm').groups.add(Group.objects.get_or_create(name='operators')[0])"
+```
+
+**[VM] 메일 코드 보기.** staging 은 `SMTP_HOST` 가 비어 메일을 보내지 않고 `auth-server` 의 로그에 적는다. 화면이 몇 초마다 부르는 줄에 묻히니 받는 사람으로 찾는다. 최근 10분에 보낸 메일이 없으면 아무것도 나오지 않는다. 운영(production)은 `SMTP_HOST` 가 비면 뜨지 않는다.
+
+```bash
+docker compose logs --since 10m --no-log-prefix auth-server | grep -A12 '받는 사람'
+```
+
+**[VM] 시험용 본인확인의 나이.** 시험용 창은 "인증하기" 하나이고 기본은 성인(만 30세)이다. 미성년이나 성년 전 보호자를 시험할 때만 적는다. 이미 인증한 계정에는 소용이 없다.
+
+```bash
+docker compose exec auth-server python manage.py set_fake_birth_date --user <아이디> --age 17
+docker compose exec auth-server python manage.py set_fake_birth_date --di dev-guardian --age 18
+docker compose exec auth-server python manage.py set_fake_birth_date --user <아이디> --clear
 ```
 
 **[집 PC]** 관리자 화면은 SSH 터널로만 연다. 띄워 둔 채 브라우저에서 `http://localhost:18000/admin/` 을 연다. 집 PC 의 로컬 스택이 8000 과 3000 을 쓰므로 집 PC 쪽은 18000, 13000 으로 연다(같은 포트면 `bind … Permission denied` 가 나고 브라우저는 로컬 스택을 연다).

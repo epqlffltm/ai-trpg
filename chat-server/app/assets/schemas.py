@@ -301,6 +301,21 @@ def legacy_scenes(data: dict) -> dict:
     return renamed
 
 
+class CodedImageDocument(BaseModel):
+    """
+    그림 목록의 한 줄(F28, asset 의 app/image_codes.py).
+    mode 는 auto(모델이 고름)나 manual(제작자가 글에 넣음)이다.
+    """
+
+    model_config = ConfigDict(extra='ignore')
+
+    code: str
+    name: str = ''
+    description: str = ''
+    image_id: uuid.UUID
+    mode: str = 'auto'
+
+
 class CharacterDocument(BaseModel):
     """판에 굳힌 캐릭터. intro_html 은 asset 서버가 허용 목록으로 거른 소개다."""
 
@@ -334,6 +349,8 @@ class CharacterDocument(BaseModel):
     achievements: list[AchievementDocument] = []
     # 참고 자료를 대화에 섞어도 되는가(형식 12). 없던 판은 허용하지 않는다
     references_allowed: bool = False
+    # 그림 목록(형식 13, 이미지 코드 F28). 없던 판은 비어 있다(conversation_core/images.py 가 읽는다)
+    images: list[CodedImageDocument] = []
 
     @model_validator(mode='before')
     @classmethod

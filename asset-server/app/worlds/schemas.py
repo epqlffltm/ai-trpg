@@ -41,6 +41,7 @@ from app.characters.schemas import (
     unique_start_items,
 )
 from app.genres import Genre
+from app.image_codes import CodedImageDocument, CodedImages, image_ids_of
 from app.ratings import Rating
 from app.shortcuts.schemas import Shortcut, Shortcuts
 from app.worlds.documents import WorldDocument
@@ -614,6 +615,7 @@ DOCUMENT_LISTS = (
     'chapters',
     'shortcuts',
     'achievements',
+    'images',
 )
 # 고칠 때 null 로 비울 수 있는 칸. 그림, 시작 장소와 시간대, 기한은 "없음"이 null 이다
 NULLABLE_FIELDS = frozenset({'image_id', 'start_place', 'start_slot', 'deadline_days'})
@@ -690,11 +692,17 @@ class WorldCreate(BaseModel):
     achievements: Achievements = []
     # 참고 자료(SRD, 위키백과)를 세션에 섞어도 되는가. 처음에는 허용하지 않는다
     references_allowed: bool = False
+    # 즉흥 물건을 허용하는가(F27). 처음에는 허용한다
+    found_items_allowed: bool = True
+    # 그림 목록(이미지 코드, F28, app/image_codes.py). 코드가 없는 줄은 서버가 짓는다
+    images: CodedImages = []
 
     def image_ids(self) -> list[uuid.UUID]:
         """붙인 그림들. 자기 그림인지 볼 것들이다."""
         scenes = scenes_of(self.events, self.endings)
-        return attached_images(self.image_id, self.places, self.items, scenes, self.achievements)
+        return attached_images(self.image_id, self.places, self.items, scenes, self.achievements) + image_ids_of(
+            self.images
+        )
 
     def character_ids(self) -> list[uuid.UUID]:
         """인물들이 가리키는 캐릭터들."""
@@ -741,6 +749,8 @@ class WorldUpdate(BaseModel):
     shortcuts: Shortcuts | None = None
     achievements: Achievements | None = None
     references_allowed: bool | None = None
+    found_items_allowed: bool | None = None
+    images: CodedImages | None = None
 
     @model_validator(mode='after')
     def null_only_where_allowed(self) -> Self:
@@ -757,7 +767,8 @@ class WorldUpdate(BaseModel):
     def image_ids(self) -> list[uuid.UUID]:
         """보낸 칸에 붙인 그림들. 자기 그림인지 볼 것들이다."""
         scenes = scenes_of(self.events or [], self.endings or [])
-        return attached_images(self.image_id, self.places or [], self.items or [], scenes, self.achievements)
+        found = attached_images(self.image_id, self.places or [], self.items or [], scenes, self.achievements)
+        return found + image_ids_of(self.images)
 
     def character_ids(self) -> list[uuid.UUID]:
         """보낸 인물들이 가리키는 캐릭터들."""
@@ -798,6 +809,10 @@ class WorldDetail(BaseModel):
     achievements: list[Achievement] = []
     # 참고 자료를 세션에 섞어도 되는가. 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다
     references_allowed: bool = False
+    # 즉흥 물건을 허용하는가(F27). 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다
+    found_items_allowed: bool = True
+    # 그림 목록(F28). 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다
+    images: list[CodedImageDocument] = []
     latest_version: int | None
     published_at: datetime | None
     # 운영자가 숨긴 시각. 숨긴 동안은 공개여도 남에게 보이지 않는다(캐릭터와 같다)

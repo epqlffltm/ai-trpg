@@ -38,6 +38,9 @@ from conversation_core import continuation
 from conversation_core.changes import parse_changes
 from conversation_core.continuation import OverlapTrim, continued_text
 from conversation_core.expressions import ExpressionHead, match_expression, split_expression
+from conversation_core.images import CodedImage, keep_known, read_images
+from conversation_core.images import instruction as image_instruction
+from conversation_core.images import lookup as image_lookup
 from conversation_core.lookups import lore_chars, with_found_references, with_recalled_lore
 from conversation_core.lorebook import chosen_entries, query_text, ranked, render_lore
 from conversation_core.relay import Relay
@@ -275,6 +278,9 @@ class CardExtras:
     lore: str | None = None
     lore_plan: LorePlan | None = None
     references: str | None = None
+    # 카드의 [그림] 블록(auto 인 그림, F28)과, 답의 {img:…} 를 거를 코드·이름 → 코드(conversation_core/images.py)
+    images: str | None = None
+    image_codes: Mapping[str, str] = field(default_factory=dict)
 
 
 def prompt_for(
@@ -305,6 +311,7 @@ def prompt_for(
         expressions=list(extras.expressions),
         changes=extras.offer,
         lore=extras.lore,
+        images=extras.images,
     )
     turns = [
         Turn(message.role, model_text(message.content, message.shortcut_body, message.id == current))
@@ -384,7 +391,14 @@ async def extras_on(
         lore=plan.block if plan is not None else None,
         lore_plan=plan,
         references=references_query(conversation, document, recent),
+        images=image_instruction(coded_images(document)),
+        image_codes=image_lookup(coded_images(document)),
     )
+
+
+def coded_images(document: CharacterDocument) -> tuple[CodedImage, ...]:
+    """판의 그림 목록(F28)을 모델의 규칙이 읽는 모양으로."""
+    return read_images(image.model_dump() for image in document.images)
 
 
 def require_model(conversation: Conversation, model: AiModel | None, rating: Rating, now: datetime) -> str:
@@ -442,6 +456,7 @@ def result_of(
     route: Route,
     previous: str | None = None,
     expressions: Collection[str] = (),
+    images: Mapping[str, str] | None = None,
 ) -> TurnResult:
     """
     다 받은 답. 본문과 선택지로 나눈다. 길이 상한에서 잘렸으면 partial 이고 선택지는 버린다(줄이 잘렸을 수 있다).
@@ -456,6 +471,7 @@ def result_of(
     text = continued_text(previous, completion.text) if previous is not None else completion.text
     raw, text = split_expression(text) if expressions else (None, text)
     text = strip_echo(text) if previous is None else text
+    text = keep_known(text, images or {})
     expression = match_expression(raw, expressions)
     body, tail = split_answer(text)
     if not body:
@@ -624,6 +640,7 @@ async def begin_turn(
         user_message=saved(message),
         messages=prompt_for(conversation, character, persona, [*path, message], options, extras, current=message.id),
         expressions=extras.expressions,
+        images=extras.image_codes,
         world=extras.world,
         lore=extras.lore_plan,
         references=extras.references,
@@ -703,6 +720,7 @@ async def begin_action(
         user_message=saved(added[-1]),
         messages=prompt_for(conversation, character, persona, [*path, *added], options, extras),
         expressions=extras.expressions,
+        images=extras.image_codes,
         action=saved(added[0]) if len(added) > 1 else None,
         world=extras.world,
         lore=extras.lore_plan,
@@ -772,6 +790,7 @@ async def begin_regenerate(
         user_message=saved(path[-1]),
         messages=prompt_for(conversation, character, persona, path, options, extras, current=parent_id),
         expressions=extras.expressions,
+        images=extras.image_codes,
         world=extras.world,
         lore=extras.lore_plan,
         references=extras.references,
@@ -842,6 +861,7 @@ async def begin_continue(
             conversation, character, persona, path, options, extras, continuation.instruction(), current=parent_id
         ),
         continued=saved(target),
+        images=extras.image_codes,
         world=extras.world,
         lore=extras.lore_plan,
         references=extras.references,
@@ -917,7 +937,7 @@ async def call_model(route: Route, start: TurnStart, params: GenerationParams, c
         return failure_of(collector.finish(), SERVER_ERROR)
     collector.finish()
     previous = start.continued.content if start.continued is not None else None
-    return result_of(completion, route, previous, start.expressions)
+    return result_of(completion, route, previous, start.expressions, start.images)
 
 
 async def store_answer(

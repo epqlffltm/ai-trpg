@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/identity/Identity.test.tsx
-// 본인인증(A3). 내 정보에서 가기, 시험용 본인확인 창(빠른 고르기, 생일, 사람 식별값)으로 인증하고 토큰을 갱신하기,
+// 본인인증(A3). 내 정보에서 가기, 시험용 본인확인 창("인증하기" 하나, F2)으로 인증하고 토큰을 갱신하기,
 // 만 14세 미만이면 로그인 화면으로 보내기, 다른 계정이 쓴 사람 알리기, 홈의 본인인증 안내. 순수한 함수.
 
 import { screen } from '@testing-library/react';
@@ -12,7 +12,7 @@ import { installFakeFetch, json, tokens, type SeenRequest } from '../../test/fak
 import { renderApp } from '../../test/renderApp';
 import { ME } from '../../test/tableFixtures';
 import { describeIdentityProblem } from './identityProblem';
-import { birthDateForAge, defaultFakeDi, diHint, fakeIdentityToken, koreanToday, providerKind } from './identityProvider';
+import { defaultFakeDi, fakeIdentityToken, providerKind } from './identityProvider';
 
 const VERIFY = '/api/v1/auth/identity/verify';
 const UNVERIFIED = { verified: false, legal_adult: false, adult_content: false };
@@ -46,21 +46,22 @@ afterEach(() => {
 });
 
 describe('본인인증', () => {
-  it('내 정보에서 가서, 시험용 창으로 성인을 골라 인증하면 상태를 바꾸고 토큰을 한 번 갱신한다', async () => {
+  it('내 정보에서 가서, 시험용 창의 "인증하기"로 인증하면 상태를 바꾸고 토큰을 한 번 갱신한다', async () => {
     const { seen } = signedIn(() => json(201, { identity: ADULT }));
     renderApp('/me');
 
     await userEvent.click(await screen.findByRole('link', { name: '본인인증하기' }));
     expect(await screen.findByRole('heading', { name: '휴대폰 본인인증' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '성인(만 30세)' }));
-    expect(screen.getByLabelText('사람 식별값')).toHaveValue(defaultFakeDi(ME));
+    // 생일과 식별값을 고르는 칸이 없다. 나이는 시험용 업체가 정한다
+    expect(screen.queryByLabelText('생일')).toBeNull();
+    expect(screen.queryByLabelText('사람 식별값')).toBeNull();
     const refreshes = count(seen, 'POST', REFRESH_PATH);
-    await userEvent.click(screen.getByRole('button', { name: '이 사람으로 인증하기' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증하기' }));
 
     expect(await screen.findByRole('heading', { name: '본인인증을 마쳤습니다' })).toBeInTheDocument();
     expect(screen.getByText('상태: 했음(성인, 성인용 내용 열림)')).toBeInTheDocument();
     const sent = seen.filter((request) => request.method === 'POST' && request.url === VERIFY);
-    expect(sent[0]?.body).toEqual({ token: fakeIdentityToken(defaultFakeDi(ME), birthDateForAge(koreanToday(), 30)) });
+    expect(sent[0]?.body).toEqual({ token: fakeIdentityToken(defaultFakeDi(ME)) });
     await vi.waitFor(() => expect(count(seen, 'POST', REFRESH_PATH)).toBeGreaterThan(refreshes));
   });
 
@@ -68,25 +69,17 @@ describe('본인인증', () => {
     signedIn(() => json(403, { detail: 'x', code: 'identity_under_age' }));
     renderApp('/me/identity');
 
-    await userEvent.click(await screen.findByRole('button', { name: '만 13세(막힘)' }));
-    await userEvent.click(screen.getByRole('button', { name: '이 사람으로 인증하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '인증하기' }));
     expect(await screen.findByText(/만 14세 미만은 이용할 수 없어 계정을 막았습니다/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '로그인' })).toBeInTheDocument();
     expect(getSession()).toBeNull();
   });
 
-  it('다른 계정이 쓴 사람이면 까닭을 알리고, 식별값이 틀리면 막는다', async () => {
+  it('다른 계정이 쓴 사람이면 까닭을 알린다', async () => {
     signedIn(() => json(409, { detail: 'x', code: 'identity_in_use' }));
     renderApp('/me/identity');
 
-    const di = await screen.findByLabelText('사람 식별값');
-    await userEvent.clear(di);
-    await userEvent.type(di, '한글');
-    expect(screen.getByText('영문, 숫자, + / = _ - 만 씁니다.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '이 사람으로 인증하기' })).toBeDisabled();
-    await userEvent.clear(di);
-    await userEvent.type(di, 'someone');
-    await userEvent.click(screen.getByRole('button', { name: '이 사람으로 인증하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '인증하기' }));
     expect(await screen.findByText(/다른 계정이 이미 이 사람으로 본인인증을 했습니다/)).toBeInTheDocument();
   });
 
@@ -99,16 +92,11 @@ describe('본인인증', () => {
 });
 
 describe('본인인증의 순수한 함수', () => {
-  it('업체의 갈래, 식별값, 생일, 한국 날짜', () => {
+  it('업체의 갈래, 식별값, 가짜 업체의 글자(생일을 담지 않는다)', () => {
     expect(providerKind(undefined)).toBe('fake');
     expect(providerKind('none')).toBe('none');
     expect(defaultFakeDi('00000000-0000-4000-8000-0000000000e1')).toBe('dev-00000000-0000-4000-8000-0000000000e1');
-    expect(diHint('')).toContain('적어');
-    expect(diHint('a'.repeat(129))).toContain('128');
-    expect(diHint('ok_1')).toBeNull();
-    expect(birthDateForAge('2026-10-24', 17)).toBe('2009-10-24');
-    expect(birthDateForAge('2028-02-29', 1)).toBe('2027-02-28');
-    expect(koreanToday(new Date('2026-10-24T16:00:00Z'))).toBe('2026-10-25');
+    expect(fakeIdentityToken('dev-a')).toBe('fake:dev-a');
   });
 
   it('실패: 만 14세 미만은 로그아웃, 이미 인증은 다시 읽기, 503 은 잠시 뒤', () => {

@@ -34,6 +34,8 @@ export type StoryMessage = Schemas['PathMessageOut'];
 export type StorySavedMessage = Schemas['MessageOut'];
 export type StorySegment = Schemas['SegmentOut'];
 export type StoryState = Schemas['StateOut'];
+export type StoryFoundItem = Schemas['FoundItemOut'];
+export type StoryFoundDecision = Schemas['FoundDecisionOut'];
 export type StoryEndingRecords = Schemas['EndingRecordList'];
 export type StoryIllustrations = Schemas['IllustrationList'];
 export type StoryIllustration = Schemas['IllustrationOut'];
@@ -115,6 +117,21 @@ export function editStoryAnswer(messageId: string, segments: string[]): Promise<
 /** 답이면 그 부모에 새 대안을, 답을 못 받은 사람의 말이면 그 말에 답한다 */
 export function openStoryRegenerateTurn(messageId: string, signal: AbortSignal): Promise<Response> {
   return apiStream(`${STORY}/messages/${encodeURIComponent(messageId)}/regenerate`, { method: 'POST', signal });
+}
+
+/** 답이 제안한 즉흥 물건을 넣거나(take) 둔다(F27). 가지의 끝인 답에서만 된다. 청구하지 않는다 */
+export function decideStoryFoundItem(messageId: string, take: boolean): Promise<StoryFoundDecision> {
+  return apiRequest<StoryFoundDecision>(`${STORY}/messages/${encodeURIComponent(messageId)}/found-item`, { method: 'POST', body: { take } });
+}
+
+/** 즉흥 물건 하나를 버린다(item 은 found:이름). 판의 물건은 버리지 못한다 */
+export function dropStoryFoundItem(id: string, item: string): Promise<StoryState> {
+  return apiRequest<StoryState>(`${STORY}/conversations/${encodeURIComponent(id)}/found-items/drop`, { method: 'POST', body: { item } });
+}
+
+/** 즉흥 물건에 내가 올린 그림을 붙이거나(imageId) 뗀다(null, F28-b) */
+export function pictureStoryFoundItem(id: string, item: string, imageId: string | null): Promise<StoryState> {
+  return apiRequest<StoryState>(`${STORY}/conversations/${encodeURIComponent(id)}/found-items/picture`, { method: 'POST', body: { item, image_id: imageId } });
 }
 
 /** 행동 하나. 엔진이 판정하고 반응을 흘려보낸다 */

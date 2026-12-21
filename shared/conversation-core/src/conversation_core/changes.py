@@ -9,6 +9,7 @@
   affection +2      호감도를 바꾼다(부호 있는 정수)
   give rose         사용자에게 물건을 준다(물건의 id)
   move library      함께 다른 장소로 간다(장소의 id)
+  found 낡은 회중시계 | 탁자 위에서  사용자가 판에 없는 소품을 주웠다(이름과 어디서, story 의 즉흥 물건 F27)
 
 여기서는 모양만 읽는다(parse_changes). 해도 되는지와 크기의 상한은 쓰는 서버의 엔진이 본다
 (chat 서버의 app/world/proposals.py).
@@ -28,15 +29,29 @@ MAX_LINES = 10
 AFFECTION_LINE = re.compile(r'^affection\s*([+-]?\d{1,3})$', re.IGNORECASE)
 GIVE_LINE = re.compile(r'^give\s+([A-Za-z0-9_-]{1,40})$', re.IGNORECASE)
 MOVE_LINE = re.compile(r'^move\s+([A-Za-z0-9_-]{1,40})$', re.IGNORECASE)
+# 즉흥 물건(F27). 이름은 넉넉히 받고 길이와 글자는 쓰는 서버가 본다. | 뒤의 메모는 없어도 된다
+FOUND_LINE = re.compile(r'^found\s+([^|]{1,60}?)\s*(?:\|\s*(.{0,120}))?$', re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Found:
+    """모델이 제안한 즉흥 물건. 이름과 어디서 주웠는지(비어 있을 수 있다)."""
+
+    name: str
+    note: str = ''
 
 
 @dataclass(frozen=True)
 class Proposed:
-    """모델이 제안한 것. affection 은 바꾸는 크기, gift 는 줄 물건의 id, move 는 갈 장소의 id 다. 없으면 None."""
+    """
+    모델이 제안한 것. affection 은 바꾸는 크기, gift 는 줄 물건의 id, move 는 갈 장소의 id,
+    found 는 주운 즉흥 물건이다. 없으면 None.
+    """
 
     affection: int | None = None
     gift: str | None = None
     move: str | None = None
+    found: Found | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +100,9 @@ def read_line(line: str, proposed: Proposed) -> Proposed:
     move = MOVE_LINE.match(text)
     if move and proposed.move is None:
         return replace(proposed, move=move.group(1))
+    found = FOUND_LINE.match(text)
+    if found and proposed.found is None:
+        return replace(proposed, found=Found(name=found.group(1).strip(), note=(found.group(2) or '').strip()))
     return proposed
 
 

@@ -257,8 +257,8 @@ describe('순수한 함수', () => {
     ]);
     expect(destinations(storyView(), 'school')).toEqual([]);
     expect(heldItems(VIEW, { flower: 1, letter: 0, ghost: 2 })).toEqual([
-      { id: 'flower', name: '꽃', count: 1, description: '노란 꽃' },
-      { id: 'ghost', name: 'ghost', count: 2, description: '' },
+      { id: 'flower', name: '꽃', count: 1, description: '노란 꽃', found: false, imageId: null },
+      { id: 'ghost', name: 'ghost', count: 2, description: '', found: false, imageId: null },
     ]);
     expect(pendingChoices(VIEW, 'rain')?.choices.map((choice) => choice.id)).toEqual(['share', 'run']);
     expect(pendingChoices(VIEW, null)).toBeNull();

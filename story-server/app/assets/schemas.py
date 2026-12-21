@@ -22,6 +22,8 @@ app/worlds/documents.py 의 WorldDocument). 받은 것을 이 모양으로 검�
   - 10: 참고 자료를 세션에 섞어도 되는가(references_allowed, 제작자가 정한다).
         9 까지의 판은 허용하지 않은 것으로 읽는다. 쓰는 것(세션마다 켜기, 섞기)은 참고 자료를 story 에 붙이는 단계다.
         지금은 받은 그대로 사본에 남긴다
+  - 11: 즉흥 물건을 허용하는가(found_items_allowed, F27). 10 까지의 판은 허용한 것으로 읽는다(app/engine/world.py)
+  - 12: 그림 목록(images, 이미지 코드 F28, conversation_core/images.py). 11 까지의 판은 그림 목록이 없다
 그보다 새 형식의 판은 받지 않는다. 모르는 규칙(조건, 효과의 종류)을 엔진이 판정할 수 없어서다.
 """
 
@@ -37,7 +39,7 @@ from app.ratings import Rating
 logger = logging.getLogger(__name__)
 
 # 이 서버가 읽을 줄 아는 판의 형식의 끝. asset 서버가 형식을 올리면 그것을 읽는 법과 함께 올린다
-WORLD_FORMAT_MAX = 10
+WORLD_FORMAT_MAX = 12
 
 
 class WorldDocument(BaseModel):

@@ -214,6 +214,9 @@ class Message(Base):
     # 그 말에 답하는 차례(다시 쓰기, 이어 쓰기까지)의 프롬프트에만 붙는다.
     # 응답에 싣지 않는다(본문에는 부른 이름만 남는다). 단축어를 쓰지 않은 말이면 비어 있다
     shortcut_body: Mapped[str | None] = mapped_column(Text, default=None)
+    # 모델이 제안한 즉흥 물건(F27, app/engine/found.py). {"name", "note", "status"} 이고 status 는
+    # offered(사람이 아직 고르지 않음), taken(소지품에 넣음), left(두기)다. 제안이 없거나 받지 않았으면 비어 있다
+    found_item: Mapped[dict | None] = mapped_column(JSONB, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

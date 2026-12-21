@@ -10,8 +10,8 @@ import { Link } from 'react-router';
 import type { Me } from '../../api/types';
 import { meQuery } from '../../auth/queries';
 import { identityLabel } from '../me/accountLabels';
-import { FakeIdentityForm, MEMBER_PRESETS } from './FakeIdentityForm';
-import { defaultFakeDi, koreanToday, providerKind } from './identityProvider';
+import { FakeIdentityForm } from './FakeIdentityForm';
+import { defaultFakeDi, providerKind } from './identityProvider';
 import { ShieldIcon } from '../../components/icons';
 import { useVerifyIdentity } from './useVerifyIdentity';
 
@@ -75,11 +75,9 @@ function Unverified({ me }: { me: Me }) {
       {verifying.problem ? <Notice tone="error">{verifying.problem}</Notice> : null}
       {kind === 'fake' ? (
         <FakeIdentityForm
-          initialDi={defaultFakeDi(me.public_id)}
-          presets={MEMBER_PRESETS}
-          note="실제 휴대폰 인증이 아닙니다. 생일과 사람 식별값을 골라 흐름을 봅니다. 같은 식별값으로 두 계정을 인증하면 막힙니다."
-          submitLabel="이 사람으로 인증하기"
-          today={koreanToday()}
+          di={defaultFakeDi(me.public_id)}
+          note="실제 휴대폰 인증이 아닙니다. 시험용 업체가 계정마다 한 사람으로 확인합니다(기본은 성인)."
+          submitLabel="인증하기"
           busy={verifying.busy}
           onToken={(token) => void verifying.verify(token)}
         />

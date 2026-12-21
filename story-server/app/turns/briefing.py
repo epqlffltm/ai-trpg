@@ -13,6 +13,8 @@ from collections.abc import Collection, Mapping
 
 from pydantic import BaseModel, ConfigDict
 
+from app.engine.found import found_name, is_found
+
 
 class Part(BaseModel):
     """판의 칸을 읽는 모양의 공통. 모르는 칸은 버리고 읽은 뒤에는 바꾸지 않는다."""
@@ -112,8 +114,14 @@ class Briefing(Part):
         """그 id 의 시간대의 이름. 없으면 id 그대로다."""
         return next((slot.name for slot in self.slots if slot.id == slot_id and slot.name), slot_id)
 
+    def world_items(self) -> tuple[tuple[str, str], ...]:
+        """판의 물건들의 (id, 이름). 즉흥 물건의 이름이 겹치는지 본다(app/engine/found.py)."""
+        return tuple((item.id, item.name) for item in self.items)
+
     def item_name(self, item_id: str) -> str:
-        """그 id 의 물건의 이름. 없으면 id 그대로다."""
+        """그 id 의 물건의 이름. 즉흥 물건(found:이름)이면 그 이름, 판에 없으면 id 그대로다."""
+        if is_found(item_id):
+            return found_name(item_id)
         return next((item.name for item in self.items if item.id == item_id and item.name), item_id)
 
     def member(self, cast_id: str) -> CastText | None:

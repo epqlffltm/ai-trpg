@@ -671,6 +671,27 @@ class IdentityVerification(models.Model):
         return f'{self.user} / {self.provider}'
 
 
+class FakeIdentityBirth(models.Model):
+    """
+    가짜 본인확인 업체(IDENTITY_PROVIDER=fake)가 돌려줄 생일(F2). 개발과 시험용이다. 운영은 가짜 업체를 쓰지 않는다.
+
+    시험용 창은 "인증하기" 하나라 사용자가 생일을 고르지 못한다. 가짜 업체는 여기에 적힌 생일을 주고,
+    없으면 성인(만 30세)을 준다. 다른 나이는 운영자가 관리 명령(set_fake_birth_date)으로만 적는다.
+    실제 사람의 값이 아니다. DI 는 시험용 창이 계정마다 짓는 글자(dev-<public_id>)다.
+    """
+
+    di = models.CharField('사람 식별값', max_length=128, unique=True)
+    birth_date = models.DateField('생일')
+    updated_at = models.DateTimeField('바꾼 시각', auto_now=True)
+
+    class Meta:
+        verbose_name = '시험용 본인확인의 생일'
+        verbose_name_plural = '시험용 본인확인의 생일'
+
+    def __str__(self) -> str:
+        return f'{self.di} / {self.birth_date}'
+
+
 class GuardianConsentStatus(models.TextChoices):
     REQUESTED = 'requested', '동의를 기다림'
     CONSENTED = 'consented', '동의함'

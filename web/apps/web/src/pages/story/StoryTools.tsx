@@ -91,7 +91,7 @@ type ContentProps = Omit<Props, 'tools' | 'open' | 'onOpenChange'> & { tool: Sto
 function ToolContent({ tool, session, state, disabled, onAct, onChooseModel }: ContentProps) {
   const view = session.view;
   if (tool === 'map') return <StoryMapPanel view={view} state={state} disabled={disabled} onAct={onAct} />;
-  if (tool === 'items') return <StoryItemsPanel view={view} state={state} />;
+  if (tool === 'items') return <StoryItemsPanel sessionId={session.id} view={view} state={state} disabled={disabled} />;
   if (tool === 'cast') return <StoryCastPanel view={view} state={state} />;
   if (tool === 'records') return <StoryRecordsPanel worldId={session.world.id} view={view} />;
   if (tool === 'notes') return <StoryNotesPanel sessionId={session.id} />;

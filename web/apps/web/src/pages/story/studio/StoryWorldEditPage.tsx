@@ -15,6 +15,7 @@ import { WorldChaptersTab } from './WorldChaptersTab';
 import { WorldCheckPanel } from './WorldCheckPanel';
 import { WorldEndingsTab } from './WorldEndingsTab';
 import { WorldEventsTab } from './WorldEventsTab';
+import { WorldImagesTab } from './WorldImagesTab';
 import { WorldIntroTab } from './WorldIntroTab';
 import { WorldItemsTab } from './WorldItemsTab';
 import { WorldLorebooksTab } from './WorldLorebooksTab';
@@ -90,6 +91,7 @@ function panelOf(tab: WorldTab, world: StoryWorldDetail): ReactNode {
   if (tab === 'endings') return <WorldEndingsTab world={world} />;
   if (tab === 'chapters') return <WorldChaptersTab world={world} />;
   if (tab === 'achievements') return <WorldAchievementsTab world={world} />;
+  if (tab === 'images') return <WorldImagesTab world={world} />;
   if (tab === 'lorebooks') return <WorldLorebooksTab world={world} />;
   if (tab === 'shortcuts') return <WorldShortcutsTab world={world} />;
   return <WorldPublishTab world={world} />;

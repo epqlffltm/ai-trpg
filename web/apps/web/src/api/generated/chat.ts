@@ -1080,6 +1080,11 @@ export interface components {
             greeting: string;
             /** Image Id */
             image_id: string | null;
+            /**
+             * Images
+             * @default []
+             */
+            images: components["schemas"]["CodedImageDocument"][];
             /** Intro Html */
             intro_html: string;
             /**
@@ -1174,6 +1179,35 @@ export interface components {
             /** Minute */
             minute: number;
             time_of_day: components["schemas"]["TimeOfDay"];
+        };
+        /**
+         * CodedImageDocument
+         * @description 그림 목록의 한 줄(F28, asset 의 app/image_codes.py).
+         *     mode 는 auto(모델이 고름)나 manual(제작자가 글에 넣음)이다.
+         */
+        CodedImageDocument: {
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /**
+             * Mode
+             * @default auto
+             */
+            mode: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
         };
         /**
          * ContextMessageOut

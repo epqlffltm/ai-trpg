@@ -413,6 +413,31 @@
         "title": "ChooseAction",
         "type": "object"
       },
+      "CodedImageOut": {
+        "description": "그림 목록의 한 줄(F28). 코드와 이름(빈 글일 수 있다)으로 그림을 찾는다. 설명과 고르는 방식은 싣지 않는다.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "image_id": {
+            "format": "uuid",
+            "title": "Image Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "image_id"
+        ],
+        "title": "CodedImageOut",
+        "type": "object"
+      },
       "ConfessAction": {
         "additionalProperties": false,
         "description": "장면에 있는 인물 하나에게 고백한다. 성공과 실패는 엔진이 정한다.",
@@ -866,6 +891,120 @@
         "title": "EventOut",
         "type": "object"
       },
+      "FoundDecisionIn": {
+        "additionalProperties": false,
+        "description": "답의 즉흥 물건을 넣을까(true) 둘까(false, F27).",
+        "properties": {
+          "take": {
+            "title": "Take",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "take"
+        ],
+        "title": "FoundDecisionIn",
+        "type": "object"
+      },
+      "FoundDecisionOut": {
+        "description": "[넣기]·[두기]의 결과. 그 답의 제안(바뀐 상태)과 가지의 끝의 상태.",
+        "properties": {
+          "found_item": {
+            "$ref": "#/components/schemas/FoundItemOut"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateOut"
+          }
+        },
+        "required": [
+          "found_item",
+          "state"
+        ],
+        "title": "FoundDecisionOut",
+        "type": "object"
+      },
+      "FoundDropIn": {
+        "additionalProperties": false,
+        "description": "버릴 즉흥 물건. 상태의 items 의 키(found:이름)다(F27).",
+        "properties": {
+          "item": {
+            "maxLength": 26,
+            "minLength": 7,
+            "pattern": "^found:",
+            "title": "Item",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "title": "FoundDropIn",
+        "type": "object"
+      },
+      "FoundItemOut": {
+        "description": "모델이 제안한 즉흥 물건. 이름, 어디서 주웠는지(빈 글일 수 있다), 상태.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/FoundItemStatus"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "FoundItemOut",
+        "type": "object"
+      },
+      "FoundItemStatus": {
+        "description": "즉흥 물건의 제안의 상태(F27).",
+        "enum": [
+          "offered",
+          "taken",
+          "left"
+        ],
+        "title": "FoundItemStatus",
+        "type": "string"
+      },
+      "FoundPictureIn": {
+        "additionalProperties": false,
+        "description": "즉흥 물건에 붙일 그림(F28-b). asset 서버에 올린 그림의 id 이고, null 이면 뗀다.",
+        "properties": {
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "item": {
+            "maxLength": 26,
+            "minLength": 7,
+            "pattern": "^found:",
+            "title": "Item",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "image_id"
+        ],
+        "title": "FoundPictureIn",
+        "type": "object"
+      },
       "GiveAction": {
         "additionalProperties": false,
         "description": "장면에 있는 인물 하나에게 가진 물건 하나를 건넨다. 호감도가 얼마나 바뀌는지는 엔진이 정한다.",
@@ -1282,6 +1421,16 @@
               }
             ],
             "title": "Event Id"
+          },
+          "found_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoundItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -1803,6 +1952,16 @@
               }
             ],
             "title": "Event Id"
+          },
+          "found_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoundItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -2722,6 +2881,14 @@
             ],
             "title": "Ending"
           },
+          "found_images": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Found Images",
+            "type": "object"
+          },
           "items": {
             "additionalProperties": {
               "type": "integer"
@@ -2967,6 +3134,13 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/CodedImageOut"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "title": "Intro Html",
@@ -3965,6 +4139,126 @@
           }
         ],
         "summary": "Copy Conversation",
+        "tags": [
+          "conversations"
+        ],
+        "x-audience": "user"
+      }
+    },
+    "/api/v1/story/conversations/{conversation_id}/found-items/drop": {
+      "post": {
+        "description": "즉흥 물건 하나를 버린다(F27). 지금 가지의 끝의 상태에서 뺀다. 판의 물건은 버리지 못한다.\n없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.",
+        "operationId": "drop_found_item_api_v1_story_conversations__conversation_id__found_items_drop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundDropIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputError"
+                }
+              }
+            },
+            "description": "입력이 틀렸다"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Drop Found Item",
+        "tags": [
+          "conversations"
+        ],
+        "x-audience": "user"
+      }
+    },
+    "/api/v1/story/conversations/{conversation_id}/found-items/picture": {
+      "post": {
+        "description": "즉흥 물건에 내가 올린 그림을 붙이거나(image_id) 뗀다(null, F28-b). 그림은 asset 서버에 먼저 올린다.\n없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.",
+        "operationId": "picture_found_item_api_v1_story_conversations__conversation_id__found_items_picture_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundPictureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputError"
+                }
+              }
+            },
+            "description": "입력이 틀렸다"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Picture Found Item",
         "tags": [
           "conversations"
         ],
@@ -5000,6 +5294,66 @@
         "summary": "Continue Message",
         "tags": [
           "messages"
+        ],
+        "x-audience": "user"
+      }
+    },
+    "/api/v1/story/messages/{message_id}/found-item": {
+      "post": {
+        "description": "답이 제안한 즉흥 물건을 소지품에 넣거나(take: true) 둔다(F27). 모델을 부르지 않고 청구하지 않는다.\n그 답이 지금 가지의 끝이어야 한다(409 not_latest). 제안이 없거나 이미 골랐으면 409 found_not_offered,\n넣을 수 없으면 422(found_full, found_not_allowed, found_world_item, found_bad_name), 말이 없으면 404,\n답을 쓰는 중이면 409 generation_in_progress 다.",
+        "operationId": "decide_found_item_api_v1_story_messages__message_id__found_item_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundDecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputError"
+                }
+              }
+            },
+            "description": "입력이 틀렸다"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide Found Item",
+        "tags": [
+          "conversations"
         ],
         "x-audience": "user"
       }

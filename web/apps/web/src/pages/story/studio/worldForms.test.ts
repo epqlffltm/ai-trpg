@@ -50,8 +50,8 @@ describe('세계관의 입력', () => {
   it('기본: 이름과 태그를 검사하고 겹친 태그를 뺀다', () => {
     expect(worldNameHint(' ')).toBe('이름을 적어 주세요.');
     expect(worldNameHint('가'.repeat(51))).toMatch(/50자/);
-    expect(worldBasicsHints({ name: '가', genre: 'romance', tags: Array.from({ length: 11 }, (_, i) => `t${i}`).join(','), rating: 'all', visibility: 'private', imageId: null, referencesAllowed: false }).tags).toMatch(/10개/);
-    expect(toWorldBasicsBody({ name: ' 여름 ', genre: 'romance', tags: 'a, a, b', rating: 'adult', visibility: 'public', imageId: 'img', referencesAllowed: true })).toEqual({
+    expect(worldBasicsHints({ name: '가', genre: 'romance', tags: Array.from({ length: 11 }, (_, i) => `t${i}`).join(','), rating: 'all', visibility: 'private', imageId: null, referencesAllowed: false, foundItemsAllowed: true }).tags).toMatch(/10개/);
+    expect(toWorldBasicsBody({ name: ' 여름 ', genre: 'romance', tags: 'a, a, b', rating: 'adult', visibility: 'public', imageId: 'img', referencesAllowed: true, foundItemsAllowed: false })).toEqual({
       name: '여름',
       genre: 'romance',
       tags: ['a', 'b'],
@@ -59,8 +59,10 @@ describe('세계관의 입력', () => {
       visibility: 'public',
       image_id: 'img',
       references_allowed: true,
+      found_items_allowed: false,
     });
     expect(worldBasicsDraft(world({ references_allowed: true })).referencesAllowed).toBe(true);
+    expect(worldBasicsDraft(world({ found_items_allowed: false })).foundItemsAllowed).toBe(false);
   });
 
   it('진행: 시간대를 하나는 남기고, 지운 시작 시간대를 비우고, 시각과 이름을 검사한다', () => {

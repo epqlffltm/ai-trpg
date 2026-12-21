@@ -17,17 +17,29 @@ export function destinations(view: Pick<StoryView, 'paths' | 'places'>, place: s
   return found;
 }
 
-export type HeldItem = { id: string; name: string; count: number; description: string };
+export type HeldItem = { id: string; name: string; count: number; description: string; found: boolean; imageId: string | null };
 
-/** 가진 물건(수가 1 이상). 판에 적은 차례다. 판에 없는 물건은 id 를 이름으로 끝에 둔다 */
-export function heldItems(view: Pick<StoryView, 'items'>, items: Record<string, number>): HeldItem[] {
+// 즉흥 물건(F27)의 키의 앞머리. story-server 의 app/engine/found.py 의 FOUND_PREFIX 와 같다
+export const FOUND_PREFIX = 'found:';
+
+/** 소지품의 키의 보일 이름. 즉흥 물건이면 앞머리를 뗀다 */
+export function foundItemName(id: string): string {
+  return id.startsWith(FOUND_PREFIX) ? id.slice(FOUND_PREFIX.length) : id;
+}
+
+/**
+ * 가진 물건(수가 1 이상). 판에 적은 차례다. 판에 없는 물건은 끝에 둔다.
+ * 즉흥 물건(found:이름)은 그 이름으로, 그 밖에 판에 없는 물건은 id 를 이름으로 보인다.
+ * 그림은 판의 물건이면 제작자의 것, 즉흥 물건이면 사용자가 붙인 것(pictures, F28)이다
+ */
+export function heldItems(view: Pick<StoryView, 'items'>, items: Record<string, number>, pictures: Record<string, string> = {}): HeldItem[] {
   const listed = view.items;
   const held = listed
     .filter((item) => (items[item.id] ?? 0) > 0)
-    .map((item) => ({ id: item.id, name: item.name || item.id, count: items[item.id] ?? 0, description: item.description }));
+    .map((item) => ({ id: item.id, name: item.name || item.id, count: items[item.id] ?? 0, description: item.description, found: false, imageId: item.image_id ?? null }));
   const unknown = Object.entries(items)
     .filter(([id, count]) => count > 0 && !listed.some((item) => item.id === id))
-    .map(([id, count]) => ({ id, name: id, count, description: '' }));
+    .map(([id, count]) => ({ id, name: foundItemName(id), count, description: '', found: id.startsWith(FOUND_PREFIX), imageId: pictures[id] ?? null }));
   return [...held, ...unknown];
 }
 

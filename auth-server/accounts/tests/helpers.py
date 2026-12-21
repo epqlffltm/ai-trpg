@@ -17,7 +17,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.consents import POLICIES
-from accounts.models import ConsentAction, ConsentRecord, User
+from accounts.models import ConsentAction, ConsentRecord, FakeIdentityBirth, User
 from accounts.tokens import issue_token_pair
 from config.redis_client import get_redis, redis_breaker
 
@@ -125,8 +125,13 @@ def sign_up(client, *, username: str, email: str, nickname: str, password: str):
 
 
 def identity_token(di: str = 'person-1', birth_date: date = ADULT_BIRTH_DATE) -> str:
-    """가짜 본인확인 업체가 받는 token(accounts/identity_providers.py)."""
-    return f'fake:{di}:{birth_date.isoformat()}'
+    """
+    가짜 본인확인 업체가 받는 token(accounts/identity_providers.py). DB 를 쓴다.
+
+    가짜 업체는 token 이 아니라 적힌 생일을 준다(F2). 관리 명령처럼 그 사람의 생일을 적어 두고 token 을 돌려준다.
+    """
+    FakeIdentityBirth.objects.update_or_create(di=di, defaults={'birth_date': birth_date})
+    return f'fake:{di}'
 
 
 def authorize(client, user) -> None:

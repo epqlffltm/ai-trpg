@@ -504,6 +504,14 @@
             ],
             "title": "Image Id"
           },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImageDocument"
+            },
+            "title": "Images",
+            "type": "array"
+          },
           "intro_html": {
             "title": "Intro Html",
             "type": "string"
@@ -711,6 +719,41 @@
           "time_of_day"
         ],
         "title": "ClockOut",
+        "type": "object"
+      },
+      "CodedImageDocument": {
+        "description": "그림 목록의 한 줄(F28, asset 의 app/image_codes.py).\nmode 는 auto(모델이 고름)나 manual(제작자가 글에 넣음)이다.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "image_id": {
+            "format": "uuid",
+            "title": "Image Id",
+            "type": "string"
+          },
+          "mode": {
+            "default": "auto",
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "image_id"
+        ],
+        "title": "CodedImageDocument",
         "type": "object"
       },
       "ContextMessageOut": {
