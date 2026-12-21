@@ -62,14 +62,14 @@ export async function logIn(page: Page, account: Account): Promise<void> {
 
 /**
  * 시험용 본인확인(가짜 업체)으로 성인 인증을 한다. 충전과 환영 실버가 열린다.
+ * 시험용 업체는 생일을 따로 정하지 않은 사람을 만 30세로 본다(auth 의 set_fake_birth_date).
  * 인증하면 화면이 토큰을 새로 받는다(refresh). 그 답이 오기 전에 화면을 다시 읽으면 바뀌기 전의 refresh 쿠키를
  * 다시 보내 세션이 끊긴다. 그래서 새 토큰을 받을 때까지 기다린다.
  */
 export async function verifyAdult(page: Page): Promise<void> {
   await page.goto('/me/identity');
-  await page.getByRole('button', { name: '성인(만 30세)' }).click();
   const refreshed = page.waitForResponse((response) => response.url().endsWith('/api/v1/auth/refresh') && response.ok());
-  await page.getByRole('button', { name: '이 사람으로 인증하기' }).click();
+  await page.getByRole('region', { name: '시험용 본인확인' }).getByRole('button', { name: '인증하기', exact: true }).click();
   await expect(page.getByRole('heading', { name: '본인인증을 마쳤습니다' })).toBeVisible();
   await refreshed;
 }
