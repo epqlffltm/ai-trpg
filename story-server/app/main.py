@@ -97,6 +97,7 @@ from app.transcripts import router as transcripts
 from app.turns import router as messages
 from app.turns import settler
 from app.turns.actions import ActionRefusedError
+from app.turns.found_items import FoundItemError
 from app.turns.providers import build_router
 from app.turns.service import (
     MessageNotFoundError,
@@ -336,6 +337,7 @@ def create_app(
     add_error_handler(app, AssetUnavailableError, conversations.handle_asset_unavailable)
     add_error_handler(app, PriceListUnavailable, billing.handle_prices_unavailable)
     add_error_handler(app, ConversationBusyError, conversations.handle_conversation_busy)
+    add_error_handler(app, FoundItemError, conversations.handle_found_item)
     add_error_handler(app, NotEditableError, conversations.handle_not_editable)
     add_error_handler(app, NoteNotFoundError, memory.handle_note_not_found)
     add_error_handler(app, NotesFullError, memory.handle_notes_full)

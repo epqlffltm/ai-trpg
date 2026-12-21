@@ -5,7 +5,7 @@
 
 보는 것.
   - 처음에는 허용하지 않는다. 만들 때와 고칠 때 켜고 끈다. null 로 비우지 못한다
-  - 게시하면 판의 문서에 굳는다(캐릭터 형식 12, 세계관 형식 10). 그 뒤에 초안을 고쳐도 판의 값은 그대로다
+  - 게시하면 판의 문서에 굳는다(캐릭터 형식 12, 세계관 형식 10 부터). 그 뒤에 초안을 고쳐도 판의 값은 그대로다
   - 옛 형식의 판 문서는 허용하지 않은 것으로 읽는다
 """
 
@@ -28,7 +28,7 @@ def owner(signing_key: SigningKey) -> dict:
 
 
 def test_the_formats_carry_the_permission():
-    assert (CHARACTER_FORMAT, WORLD_FORMAT) == (12, 10)
+    assert (CHARACTER_FORMAT, WORLD_FORMAT) == (13, 12)
 
 
 def test_an_old_character_document_does_not_allow_references():

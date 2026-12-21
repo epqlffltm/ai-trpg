@@ -7,7 +7,7 @@ import type { RulebookDetail, RulebookTemplates, TemplateKey } from '../../../..
 import { LEVEL_XP_MAX, levelOf, MAX_LEVEL_ROWS, newLevelDraft, progressionDraft, progressionHints, toProgression, turnedOn } from './progressionForm';
 import { newRulebookDraft, rulebookDraft, rulebookHints, toRulebookCreate, toRulebookUpdate, wholeNumber, withTemplate } from './rulebookForm';
 import { describeDeleteProblem, describeSaveProblem, usedByTitles } from '../studioProblem';
-import { armorSummary, templateName } from './rulebookView';
+import { templateName } from './rulebookView';
 
 const DIFFICULTIES = [{ key: 'easy', name: '쉬움', target: 10 }, { key: 'hard', name: '어려움', target: 20 }];
 const ONE_OVER = { count: 1, style: 'over', shifts: {} };
@@ -132,10 +132,7 @@ describe('성장의 입력', () => {
 });
 
 describe('룰북의 글', () => {
-  it('방어 규칙의 요약, 템플릿의 이름', () => {
-    expect(armorSummary({ mode: 'save', save_target: 7, pierce_base: 10 })).toBe('세이브로 막음 · 목표 7 · 관통 기준 10');
-    expect(armorSummary({ mode: 'ac', pierce_base: 10 })).toBe('맞히기 어렵게 · 관통 기준 10');
-    expect(armorSummary(null)).toBe('방어구가 막지 않음');
+  it('템플릿의 이름', () => {
     expect(templateName(TEMPLATES, 'horror')).toBe('공포');
     expect(templateName(undefined, 'srd5')).toBe('srd5');
   });

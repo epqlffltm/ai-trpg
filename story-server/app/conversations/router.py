@@ -41,6 +41,11 @@ from app.conversations.schemas import (
     ConversationModelOut,
     ConversationPage,
     ConversationSummary,
+    FoundDecisionIn,
+    FoundDecisionOut,
+    FoundDropIn,
+    FoundItemOut,
+    FoundPictureIn,
     MessageEdit,
     MessageOut,
     ModelChoice,
@@ -71,8 +76,19 @@ from app.limits.routing import WRITE_LIMIT
 from app.lore.indexing import LoreIndexer
 from app.ratings import Rating
 from app.snapshots import service as snapshots
+from app.turns import found_items
 
 router = APIRouter(prefix='/conversations', tags=['conversations'])
+# 즉흥 물건(F27)을 넣거나 버릴 수 없을 때의 글. 화면이 그대로 보인다
+FOUND_DETAIL = {
+    'found_full': '소지품이 가득 찼습니다. 버리거나 건넨 뒤에 주울 수 있습니다.',
+    'found_not_allowed': '이 세계관은 즉흥 물건을 쓰지 않습니다.',
+    'found_world_item': '이야기의 물건은 주워서 얻을 수 없습니다.',
+    'found_bad_name': '물건의 이름을 쓸 수 없습니다.',
+    'found_not_offered': '이미 고른 물건입니다.',
+    'not_latest': '이야기가 이미 지나갔습니다.',
+    'not_held': '가지고 있지 않은 물건입니다.',
+}
 # 답 고치기는 모델을 부르지 않는 쓰기다. 사람마다 요청 수를 센다(app/limits/)
 message_router = APIRouter(prefix='/messages', tags=['conversations'], dependencies=[WRITE_LIMIT])
 
@@ -156,6 +172,7 @@ def to_message(message: Message) -> MessageOut:
         chapter_id=message.chapter_id,
         edited=message.edited,
         suggestions=list(message.suggestions or ()),
+        found_item=FoundItemOut.model_validate(message.found_item) if message.found_item else None,
         created_at=message.created_at,
     )
 
@@ -438,6 +455,61 @@ async def delete_conversation(
     await service.delete_conversation(session, viewer, conversation_id)
     state = request.app.state
     await snapshots.discard_images(state.session_factory, state.asset, viewer, conversation_id)
+
+
+@message_router.post('/{message_id}/found-item', response_model=FoundDecisionOut, status_code=status.HTTP_200_OK)
+async def decide_found_item(
+    message_id: uuid.UUID, data: FoundDecisionIn, viewer: CurrentViewer, session: Session, now: Now
+) -> FoundDecisionOut:
+    """
+    답이 제안한 즉흥 물건을 소지품에 넣거나(take: true) 둔다(F27). 모델을 부르지 않고 청구하지 않는다.
+    그 답이 지금 가지의 끝이어야 한다(409 not_latest). 제안이 없거나 이미 골랐으면 409 found_not_offered,
+    넣을 수 없으면 422(found_full, found_not_allowed, found_world_item, found_bad_name), 말이 없으면 404,
+    답을 쓰는 중이면 409 generation_in_progress 다.
+    """
+    decided = await found_items.decide_found(session, viewer, message_id, data.take, now)
+    return FoundDecisionOut(found_item=FoundItemOut.model_validate(decided.found_item), state=decided.state)
+
+
+@router.post(
+    '/{conversation_id}/found-items/drop',
+    response_model=StateOut,
+    status_code=status.HTTP_200_OK,
+    dependencies=[WRITE_LIMIT],
+)
+async def drop_found_item(
+    conversation_id: uuid.UUID, data: FoundDropIn, viewer: CurrentViewer, session: Session, now: Now
+) -> StateOut:
+    """
+    즉흥 물건 하나를 버린다(F27). 지금 가지의 끝의 상태에서 뺀다. 판의 물건은 버리지 못한다.
+    없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.
+    """
+    return await found_items.drop_found_item(session, viewer, conversation_id, data.item, now)
+
+
+@router.post(
+    '/{conversation_id}/found-items/picture',
+    response_model=StateOut,
+    status_code=status.HTTP_200_OK,
+    dependencies=[WRITE_LIMIT],
+)
+async def picture_found_item(
+    conversation_id: uuid.UUID, data: FoundPictureIn, viewer: CurrentViewer, session: Session, now: Now
+) -> StateOut:
+    """
+    즉흥 물건에 내가 올린 그림을 붙이거나(image_id) 뗀다(null, F28-b). 그림은 asset 서버에 먼저 올린다.
+    없는 물건이면 422 not_held, 세션이 없으면 404, 답을 쓰는 중이면 409 generation_in_progress 다.
+    """
+    return await found_items.picture_found_item(session, viewer, conversation_id, data.item, data.image_id, now)
+
+
+async def handle_found_item(request: Request, error: found_items.FoundItemError) -> JSONResponse:
+    """즉흥 물건을 넣거나 버릴 수 없다. 이미 골랐거나 끝이 아니면 409, 나머지는 422 다. code 가 까닭이다."""
+    conflict = error.code in (found_items.NOT_OFFERED, found_items.NOT_LATEST)
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT if conflict else status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={'detail': FOUND_DETAIL.get(error.code, '그렇게 할 수 없습니다.'), 'code': error.code},
+    )
 
 
 @message_router.patch('/{message_id}', response_model=MessageOut, status_code=status.HTTP_200_OK)

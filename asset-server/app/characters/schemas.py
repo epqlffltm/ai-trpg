@@ -67,6 +67,7 @@ from app.characters.models import (
 )
 from app.content.html import INTRO_MAX_BYTES, RemovedKind, intro_too_long
 from app.genres import Genre
+from app.image_codes import CodedImageDocument, CodedImages, image_ids_of
 from app.ratings import Rating
 from app.shortcuts.schemas import Shortcut, Shortcuts
 
@@ -443,7 +444,17 @@ def reject_repeated_ids(ids: list[uuid.UUID]) -> list[uuid.UUID]:
 
 Lorebooks = Annotated[list[uuid.UUID], Field(max_length=CHARACTER_MAX_LOREBOOKS), AfterValidator(reject_repeated_ids)]
 
-WORLD_LISTS = ('places', 'paths', 'items', 'start_items', 'event_scenes', 'sprites', 'shortcuts', 'achievements')
+WORLD_LISTS = (
+    'places',
+    'paths',
+    'items',
+    'start_items',
+    'event_scenes',
+    'sprites',
+    'shortcuts',
+    'achievements',
+    'images',
+)
 
 
 def attached_images(
@@ -500,12 +511,14 @@ class CharacterCreate(BaseModel):
     achievements: CharacterAchievements = []
     # 참고 자료(SRD, 위키백과)를 대화에 섞어도 되는가. 처음에는 허용하지 않는다
     references_allowed: bool = False
+    # 그림 목록(이미지 코드, F28, app/image_codes.py). 코드가 없는 줄은 서버가 짓는다
+    images: CodedImages = []
 
     def image_ids(self) -> list[uuid.UUID]:
         """붙인 그림들. 자기 그림인지 볼 것들이다."""
         return attached_images(
             self.image_id, self.places, self.items, self.event_scenes, self.sprites, self.achievements
-        )
+        ) + image_ids_of(self.images)
 
     def values(self) -> dict:
         """DB 에 적을 칸과 값. 시작 상황, 지도, 물건은 dict 의 목록이다(그림의 id 는 글이다)."""
@@ -549,6 +562,7 @@ class CharacterUpdate(BaseModel):
     shortcuts: Shortcuts | None = None
     achievements: CharacterAchievements | None = None
     references_allowed: bool | None = None
+    images: CodedImages | None = None
 
     @model_validator(mode='after')
     def null_only_for_the_image(self) -> Self:
@@ -577,7 +591,7 @@ class CharacterUpdate(BaseModel):
             self.event_scenes or [],
             self.sprites or [],
             self.achievements,
-        )
+        ) + image_ids_of(self.images)
 
 
 class CharacterDetail(BaseModel):
@@ -612,6 +626,8 @@ class CharacterDetail(BaseModel):
     achievements: list[CharacterAchievement] = []
     # 참고 자료를 대화에 섞어도 되는가. 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다
     references_allowed: bool = False
+    # 그림 목록(F28). 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다
+    images: list[CodedImageDocument] = []
     latest_version: int | None
     published_at: datetime | None
     # 운영자가 숨긴 시각(#678). 숨긴 동안은 공개여도 남에게 보이지 않는다

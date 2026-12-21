@@ -1,11 +1,12 @@
 // web/apps/web/src/pages/chat/conversation/InventoryPanel.tsx
 // 소지품·건네기(C3, Stitch 21번의 왼쪽 열 창). 가진 물건과 수, 설명. 물건마다 "쓰기"와 "건네기"(한마디를 덧붙일 수 있다. 비우면 행동만).
-// 쓰면 없어지는 물건(음식 등)은 하나 줄고, 옷을 건네면 상대가 입는다. 무엇이 바뀌는지는 서버가 정한다. 행동마다 반응을 한 번 받는다(청구).
+// 물건의 그림(제작자가 붙인 것, F28-a)을 이름 앞에 보인다. 쓰면 없어지는 물건(음식 등)은 하나 줄고, 옷을 건네면 상대가 입는다. 무엇이 바뀌는지는 서버가 정한다. 행동마다 반응을 한 번 받는다(청구).
 
 import { Button } from '@ai-trpg/ui';
 import { useState } from 'react';
 import type { ConversationAction, ConversationDetail } from '../../../api/types';
 import { TextAreaField } from '../../../components/TextAreaField';
+import { ItemThumb } from '../../../components/images/ItemThumb';
 import { MESSAGE_MAX } from './Composer';
 import { inventoryRows, type InventoryRow } from './worldView';
 
@@ -51,6 +52,7 @@ function ItemLine({ row }: { row: InventoryRow }) {
   return (
     <div>
       <p className="chat-inventory__name">
+        <ItemThumb imageId={row.imageId} />
         {row.name} {marks ? <span className="hint">{marks}</span> : null}
       </p>
       {row.description ? <p className="hint">{row.description}</p> : null}

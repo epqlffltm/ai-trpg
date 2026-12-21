@@ -12,6 +12,7 @@ JSON 의 칸은 상태의 칸과 같은 이름이다. 모르는 칸은 버리고
 상태에 칸이 늘어도 이미 저장한 상태를 그대로 읽는다.
 """
 
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
@@ -36,6 +37,7 @@ def state_to_json(state: StoryState) -> dict:
         'cooldowns': dict(state.cooldowns),
         'ending': state.ending,
         'chapter': state.chapter,
+        'found_images': dict(state.found_images),
     }
 
 
@@ -44,6 +46,13 @@ def counts(value: object) -> MappingProxyType[str, int]:
     if not isinstance(value, Mapping):
         return MappingProxyType({})
     return MappingProxyType({str(key): int(number) for key, number in value.items() if isinstance(number, int)})
+
+
+def texts(value: object) -> MappingProxyType[str, str]:
+    """이름 → 글의 칸을 읽는다. 모양이 틀린 줄은 버린다."""
+    if not isinstance(value, Mapping):
+        return MappingProxyType({})
+    return MappingProxyType({str(key): text for key, text in value.items() if isinstance(text, str)})
 
 
 def state_from_json(data: Mapping) -> StoryState:
@@ -58,6 +67,7 @@ def state_from_json(data: Mapping) -> StoryState:
         companions=tuple(str(cast_id) for cast_id in data.get('companions', ())),
         choosing=data.get('choosing'),
         cooldowns=counts(data.get('cooldowns')),
+        found_images=texts(data.get('found_images')),
         ending=data.get('ending'),
         chapter=data.get('chapter'),
     )
@@ -77,6 +87,19 @@ def state_on_path(
     return start_state(world, cleared)
 
 
+def held_pictures(state: StoryState) -> dict[str, uuid.UUID]:
+    """지금 가진 즉흥 물건에 붙은 그림들(F28-b). 모양이 틀린 id 는 버린다."""
+    pictures = {}
+    for item, image in state.found_images.items():
+        if state.items.get(item, 0) < 1:
+            continue
+        try:
+            pictures[item] = uuid.UUID(image)
+        except ValueError:
+            continue
+    return pictures
+
+
 def state_view(world: World, state: StoryState, cast: Sequence[str], shown: frozenset[str]) -> StateOut:
     """
     상태를 응답의 모양으로. cast 는 지금 장면의 인물이다(app/turns/scenes.py).
@@ -88,6 +111,7 @@ def state_view(world: World, state: StoryState, cast: Sequence[str], shown: froz
         slot=slot_of(world, state.minutes),
         place=state.place,
         items={item: count for item, count in state.items.items() if count > 0},
+        found_images=held_pictures(state),
         affection={cast_id: value for cast_id, value in state.affection.items() if cast_id in shown},
         companions=list(state.companions),
         choosing=state.choosing,

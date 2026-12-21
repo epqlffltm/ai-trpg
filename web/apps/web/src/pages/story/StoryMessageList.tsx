@@ -15,7 +15,10 @@ import type { Snapshot, SnapshotPrice } from '../../api/snapshots';
 import type { StoryMessage, StorySegment, StorySession, StoryView } from '../../api/story';
 import { messageAnchor } from '../chat/conversation/bookmarksView';
 import { BookmarkToggle } from '../chat/conversation/BookmarkToggle';
+import { InlineImage } from '../../components/images/InlineImage';
+import { imageLookup, splitImageTokens } from '../../components/images/imageTokens';
 import { MessageMenu } from '../chat/conversation/MessageMenu';
+import { StoryFoundOffer } from './StoryFoundOffer';
 import { MessageSnapshots, SnapshotButton } from '../chat/conversation/MessageSnapshots';
 import { canOfferSnapshot, snapshotsOf } from '../chat/conversation/snapshotsView';
 import type { SnapshotsSource } from '../chat/conversation/useSnapshots';
@@ -82,6 +85,7 @@ export function StoryMessageList({ session, turn, busy, onBranch, onRegenerate, 
         ) : null}
       </ol>
       {turn ? null : <TailActions messages={session.messages} busy={busy} onRegenerate={onRegenerate} onContinue={onContinue} />}
+      {turn ? null : <StoryFoundOffer sessionId={session.id} messages={session.messages} busy={busy} />}
       <div ref={end} />
     </section>
   );
@@ -176,6 +180,7 @@ function menuLabel(role: StoryMessage['role']): string {
 }
 
 function Segments({ segments, view }: { segments: StorySegment[]; view: StoryView }) {
+  const images = imageLookup(view.images);
   return (
     <>
       {segments.map((segment, index) => {
@@ -183,10 +188,21 @@ function Segments({ segments, view }: { segments: StorySegment[]; view: StoryVie
         return (
           <div key={index} className={name ? 'story-segment' : 'story-segment story-segment--narration'}>
             {name ? <p className="chat-message__speaker">{name}</p> : null}
-            <p className="chat-message__content">{segment.text}</p>
+            <p className="chat-message__content">
+              <SegmentText text={segment.text} images={images} />
+            </p>
           </div>
         );
       })}
+    </>
+  );
+}
+
+/** 조각의 글. {img:코드} 는 세계관의 그림 목록의 그림으로 바꾸고(F28), 모르는 코드는 지운다 */
+function SegmentText({ text, images }: { text: string; images: Map<string, string> }) {
+  return (
+    <>
+      {splitImageTokens(text, images).map((part, index) => (part.kind === 'image' ? <InlineImage key={index} imageId={part.imageId} /> : part.text))}
     </>
   );
 }

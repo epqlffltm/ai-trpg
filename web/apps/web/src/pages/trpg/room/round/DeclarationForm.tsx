@@ -5,6 +5,7 @@
 // 모두가 냈으면 닫기 시작한 라운드가 온다.
 // 마감 전에는 남의 선언이 보이지 않는다. 맞출 것은 채팅으로 맞춘다.
 // 보내기 단추는 "선언 보내기"(Stitch 20번), 낸 것을 고칠 때는 "고쳐 내기"다.
+// 글로만 "산다"고 쓰면 엔진이 아무것도 하지 않으므로, 상태를 바꾸는 일은 행동에서 고른다고 알린다(F15).
 
 import { Button } from '@ai-trpg/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -87,6 +88,7 @@ export function DeclarationForm({ table, me, mine, onDone, onCancel, onRequest }
           aria-invalid={hints.content && draft.content ? true : undefined}
         />
         <p className="ui-field__hint">마감 전에는 다른 사람의 선언이 보이지 않습니다. 함께 할 일은 채팅으로 맞춰 주세요.</p>
+        <p className="ui-field__hint">사고팔기, 건네기, 아이템 쓰기는 글이 아니라 아래 "행동"에서 고릅니다.</p>
       </div>
       <ActionFields
         draft={draft.action}

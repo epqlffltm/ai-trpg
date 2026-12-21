@@ -28,13 +28,14 @@
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.conversations.schemas import (
     CastAffectionOut,
     CastOut,
     ChapterOut,
     ChoiceOut,
+    CodedImageOut,
     EndingOut,
     EventOut,
     ItemOut,
@@ -438,4 +439,17 @@ def world_view(
         endings=[ending_out(ending, ending.id in seen) for ending in read.endings],
         map=map_out(world, read, state, met, visited | {state.place}),
         chapters=reached_chapters(world, state),
+        images=coded_images(document),
     )
+
+
+def coded_images(document: Mapping) -> list[CodedImageOut]:
+    """판의 그림 목록(F28). 모양이 틀린 줄은 버린다(형식 11 까지는 칸이 없다)."""
+    rows = document.get('images') or []
+    found = []
+    for row in rows:
+        try:
+            found.append(CodedImageOut.model_validate(row))
+        except ValidationError:
+            continue
+    return found

@@ -7056,3 +7056,47 @@ details.room-panel[open] > summary {
 .identity-title {
   text-align: center;
 }
+
+/* 글 속의 그림(이미지 코드, F28). 글 폭 안에서 줄을 바꿔 그린다 */
+.inline-image {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 360px;
+  margin: 8px 0;
+  border-radius: var(--ui-radius);
+  object-fit: contain;
+}
+
+/* 소지품의 물건 그림(F28-a) */
+.item-thumb {
+  width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  border-radius: var(--ui-radius);
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+/* 즉흥 물건의 제안(F27). 대사창 아래에 붙는 작은 칸 */
+.story-found {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+
+/* 그림 목록(이미지 코드, F28) */
+.image-library__row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.image-library__fields {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+}

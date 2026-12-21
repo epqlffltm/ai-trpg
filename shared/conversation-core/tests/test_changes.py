@@ -5,7 +5,7 @@
 DB 도 모델도 쓰지 않는다.
 
 보는 것.
-  - 줄의 모양 셋(affection, give, move)을 읽는다. 글머리표와 대소문자는 가리지 않는다. 모양이 틀린 줄은 버린다
+  - 줄의 모양 넷(affection, give, move, found)을 읽는다. 글머리표와 대소문자는 가리지 않는다. 모양이 틀린 줄은 버린다
   - 같은 종류가 여럿이면 처음 것이다. 읽는 줄의 수에 상한이 있다
   - 블록은 닫는 태그나 선택지의 표식 앞까지다. 선택지의 블록도 이 표식 앞에서 끊긴다
   - 본문은 어느 표식이든 처음 나온 것 앞까지다. 흘릴 때도 이 표식에서 멈추고, 조각에 걸친 표식을 붙잡는다
@@ -14,7 +14,7 @@ DB 도 모델도 쓰지 않는다.
 
 import pytest
 
-from conversation_core.changes import MAX_LINES, Choice, Proposed, instruction, parse_changes
+from conversation_core.changes import MAX_LINES, Choice, Found, Proposed, instruction, parse_changes
 from conversation_core.markers import CHANGES_MARKER
 from conversation_core.suggestions import MarkerHold, held_length, parse_suggestions, split_answer
 
@@ -23,6 +23,22 @@ def test_the_three_kinds_are_read():
     text = '좋아요.\n<changes>\n- affection +2\n* GIVE rose\n1. move park\n</changes>'
 
     assert parse_changes(text) == Proposed(affection=2, gift='rose', move='park')
+
+
+@pytest.mark.parametrize(
+    ('line', 'expected'),
+    [
+        ('found 낡은 회중시계 | 탁자 위에서', Found('낡은 회중시계', '탁자 위에서')),
+        ('- Found 조약돌', Found('조약돌', '')),
+        ('found  빛바랜 사진  |  ', Found('빛바랜 사진', '')),
+    ],
+)
+def test_a_found_item_is_read_with_its_note(line: str, expected: Found):
+    assert parse_changes(f'<changes>\n{line}\n').found == expected
+
+
+def test_a_found_line_without_a_name_is_dropped():
+    assert parse_changes('<changes>\nfound\nfound | 어디서\n') == Proposed()
 
 
 @pytest.mark.parametrize(('line', 'expected'), [('affection -3', -3), ('affection 4', 4), ('affection+1', 1)])

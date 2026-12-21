@@ -11,6 +11,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from ai_core.provider import ChatMessage
+from conversation_core.changes import Found
 
 from app.conversations.schemas import StateOut
 from app.turns.briefing import LoreText
@@ -35,6 +36,8 @@ class SavedMessage:
     ending_id: str | None = None
     chapter_id: str | None = None
     suggestions: tuple[str, ...] = ()
+    # 모델이 제안한 즉흥 물건(F27). {"name", "note", "status"} 또는 None
+    found_item: dict | None = None
 
 
 # 로어북 항목을 가리키는 열쇠(로어북의 id, 항목의 id). 로어북의 id 가 없는 판이면 앞이 None 이다
@@ -97,6 +100,10 @@ class TurnStart:
     references: str | None = None
     # 이번 행동으로 처음 받은 업적들. turn 메시지에 싣는다(app/turns/service.py 의 record_achievements)
     achievements: tuple[EarnedAchievementOut, ...] = ()
+    # 즉흥 물건을 제안받을 수 있으면 판의 물건들의 (id, 이름)(이름이 겹치는지 본다). 받지 않으면 None(F27)
+    found_items: tuple[tuple[str, str], ...] | None = None
+    # 답의 {img:…} 를 거를 코드·이름 → 코드(F28, conversation_core/images.py). 비어 있으면 모두 지운다
+    images: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -109,6 +116,8 @@ class TurnResult:
     segments: tuple[Segment, ...]
     outcome: Outcome
     suggestions: tuple[str, ...] = ()
+    # 모델이 답 끝에 제안한 즉흥 물건(검사 전). 다 쓴 답에만 있다(F27)
+    found: Found | None = None
     error_code: str | None = None
     dropped: int = 0
     input_tokens: int | None = None

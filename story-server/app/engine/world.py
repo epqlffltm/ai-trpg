@@ -297,6 +297,8 @@ class World(Part):
     chapters: tuple[Chapter, ...] = ()
     # 판의 형식 8 까지는 업적이 없다
     achievements: tuple[Achievement, ...] = ()
+    # 즉흥 물건을 허용하는가(F27, app/engine/found.py). 판의 형식 10 까지는 칸이 없고 허용한 것으로 읽는다
+    found_items_allowed: bool = True
 
     def member(self, cast_id: str) -> CastMember | None:
         """그 id 의 인물. 없으면 None."""

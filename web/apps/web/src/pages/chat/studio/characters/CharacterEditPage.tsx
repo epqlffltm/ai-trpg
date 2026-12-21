@@ -17,6 +17,7 @@ import { isMissingCharacter } from './characterProblem';
 import { characterQuery } from './characterQueries';
 import { CHARACTER_TABS, tabLabel, tabOf, type CharacterTab } from './characterTabs';
 import { CheckPanel } from './CheckPanel';
+import { CodesTab } from './CodesTab';
 import { ImagesTab } from './ImagesTab';
 import { IntroTab } from './IntroTab';
 import { ItemsTab } from './ItemsTab';
@@ -99,6 +100,7 @@ function panelOf(tab: CharacterTab, character: AssetCharacterDetail): ReactNode 
   if (tab === 'items') return <ItemsTab character={character} />;
   if (tab === 'affection') return <AffectionTab character={character} />;
   if (tab === 'images') return <ImagesTab character={character} />;
+  if (tab === 'codes') return <CodesTab character={character} />;
   if (tab === 'sprites') return <SpritesTab character={character} />;
   if (tab === 'scenes') return <ScenesTab character={character} />;
   if (tab === 'lorebooks') return <LorebooksTab character={character} />;

@@ -26,6 +26,10 @@
        받는 쪽(story)이 형식의 상한을 먼저 9 로 올린다(그 전에 게시하면 story 가 그 판으로 세션을 시작하지 못한다)
   - 10: 참고 자료를 세션에 섞어도 되는가(references_allowed, 제작자가 정한다)를 더했다(2026-11-23).
        9 까지의 판은 허용하지 않은 것으로 읽는다. 받는 쪽(story)이 형식의 상한을 같은 변경에서 10 으로 올린다
+  - 11: 즉흥 물건을 허용하는가(found_items_allowed, 제작자가 정한다, F27)를 더했다(2026-12-21).
+       10 까지의 판은 허용한 것으로 읽는다(기본 켬). 받는 쪽(story)이 형식의 상한을 같은 변경에서 11 로 올린다
+  - 12: 그림 목록(images, 이미지 코드 F28, app/image_codes.py)을 더했다(2026-12-21). 11 까지의 판은 그림 목록이 없다.
+       받는 쪽(story)이 형식의 상한을 같은 변경에서 12 로 올린다
 
 인물의 보이기는 판에서는 정해진 값이다. 초안의 덮어쓰기가 비어 있으면 세계관의 기본을 채워 넣는다.
 받는 쪽(story)이 기본과 덮어쓰기를 다시 합치지 않아도 된다.
@@ -40,6 +44,7 @@ from pydantic import BaseModel, ConfigDict
 from app.characters.documents import LorebookCopyDocument, PathDocument, SpriteDocument, StageDocument
 from app.characters.models import AffectionDisplay
 from app.genres import Genre
+from app.image_codes import CodedImageDocument
 from app.ratings import Rating
 from app.shortcuts.schemas import Shortcut
 from app.worlds.models import (
@@ -56,7 +61,7 @@ from app.worlds.models import (
 )
 
 # 판의 형식. 칸을 바꾸면 올린다
-DOCUMENT_FORMAT = 10
+DOCUMENT_FORMAT = 12
 
 
 class SlotDocument(BaseModel):
@@ -342,6 +347,8 @@ class WorldDocument(BaseModel):
     shortcuts: list[Shortcut] = []
     achievements: list[AchievementDocument] = []
     references_allowed: bool = False
+    found_items_allowed: bool = True
+    images: list[CodedImageDocument] = []
 
 
 def character_copy(character_id: uuid.UUID, number: int, document: Mapping) -> CastCharacterDocument:
@@ -415,6 +422,8 @@ def build_document(
             'shortcuts': world.shortcuts,
             'achievements': world.achievements,
             'references_allowed': world.references_allowed,
+            'found_items_allowed': world.found_items_allowed,
+            'images': world.images,
         }
     )
 

@@ -1314,6 +1314,15 @@
             ],
             "title": "Image Id"
           },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImage"
+            },
+            "maxItems": 300,
+            "title": "Images",
+            "type": "array"
+          },
           "intro_html": {
             "default": "",
             "title": "Intro Html",
@@ -1522,6 +1531,14 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImageDocument"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "title": "Intro Html",
@@ -1743,6 +1760,14 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImageDocument"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "title": "Intro Html",
@@ -2091,6 +2116,21 @@
             ],
             "title": "Image Id"
           },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CodedImage"
+                },
+                "maxItems": 300,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
           "intro_html": {
             "anyOf": [
               {
@@ -2394,6 +2434,94 @@
           "effects"
         ],
         "title": "ChoiceDocument",
+        "type": "object"
+      },
+      "CodedImage": {
+        "additionalProperties": false,
+        "description": "그림 목록의 한 줄. code 가 없으면 서버가 짓는다.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[abcdefghjkmnpqrstuvwxyz23456789]{5}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Description",
+            "type": "string"
+          },
+          "image_id": {
+            "format": "uuid",
+            "title": "Image Id",
+            "type": "string"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "pattern": "^[A-Za-z0-9가-힣_/-]{0,30}$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_id"
+        ],
+        "title": "CodedImage",
+        "type": "object"
+      },
+      "CodedImageDocument": {
+        "description": "판에 굳힌 그림 목록의 한 줄. 코드는 늘 있다.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "image_id": {
+            "format": "uuid",
+            "title": "Image Id",
+            "type": "string"
+          },
+          "mode": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "image_id"
+        ],
+        "title": "CodedImageDocument",
         "type": "object"
       },
       "Condition": {
@@ -6236,6 +6364,11 @@
             "title": "Events",
             "type": "array"
           },
+          "found_items_allowed": {
+            "default": true,
+            "title": "Found Items Allowed",
+            "type": "boolean"
+          },
           "genre": {
             "$ref": "#/components/schemas/Genre"
           },
@@ -6250,6 +6383,15 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImage"
+            },
+            "maxItems": 300,
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "default": "",
@@ -6476,6 +6618,11 @@
             "title": "Events",
             "type": "array"
           },
+          "found_items_allowed": {
+            "default": true,
+            "title": "Found Items Allowed",
+            "type": "boolean"
+          },
           "genre": {
             "$ref": "#/components/schemas/Genre"
           },
@@ -6507,6 +6654,14 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImageDocument"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "title": "Intro Html",
@@ -6731,6 +6886,11 @@
             "title": "Format",
             "type": "integer"
           },
+          "found_items_allowed": {
+            "default": true,
+            "title": "Found Items Allowed",
+            "type": "boolean"
+          },
           "genre": {
             "$ref": "#/components/schemas/Genre"
           },
@@ -6745,6 +6905,14 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CodedImageDocument"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "intro_html": {
             "title": "Intro Html",
@@ -7363,6 +7531,17 @@
             ],
             "title": "Events"
           },
+          "found_items_allowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Items Allowed"
+          },
           "genre": {
             "anyOf": [
               {
@@ -7384,6 +7563,21 @@
               }
             ],
             "title": "Image Id"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CodedImage"
+                },
+                "maxItems": 300,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
           },
           "intro_html": {
             "anyOf": [

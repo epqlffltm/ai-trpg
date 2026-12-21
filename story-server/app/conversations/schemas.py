@@ -4,6 +4,7 @@
 세션 API 가 받는 입력과 내보내는 응답의 모양.
 """
 
+import enum
 import uuid
 from datetime import date, datetime
 from typing import Annotated
@@ -251,6 +252,14 @@ class MapPlaceOut(BaseModel):
     cast: list[str]
 
 
+class CodedImageOut(BaseModel):
+    """그림 목록의 한 줄(F28). 코드와 이름(빈 글일 수 있다)으로 그림을 찾는다. 설명과 고르는 방식은 싣지 않는다."""
+
+    code: str
+    name: str = ''
+    image_id: uuid.UUID
+
+
 class WorldView(BaseModel):
     """
     세션에서 화면이 쓰는 세계관의 칸. 판의 문서에서 지금 보여도 되는 것만 골라 이 가지의 상태에 맞춘다.
@@ -276,6 +285,9 @@ class WorldView(BaseModel):
     # 이 가지에서 닿은 장들(판의 차례, 마지막이 지금 장). 장이 없는 판은 빈 목록이다.
     # 늘 싣는다. 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다(지금의 화면과 그 테스트를 깨지 않는다)
     chapters: list[ChapterOut] = Field(default_factory=list)
+    # 판의 그림 목록(이미지 코드, F28). 화면이 글의 {img:코드} 를 그림으로 바꾼다.
+    # 늘 싣는다(웹의 생성 타입에서는 고르는 칸)
+    images: list[CodedImageOut] = Field(default_factory=list)
 
 
 class ProgressOut(BaseModel):
@@ -329,6 +341,22 @@ class SegmentOut(BaseModel):
     expression: str | None = None
 
 
+class FoundItemStatus(enum.StrEnum):
+    """즉흥 물건의 제안의 상태(F27)."""
+
+    OFFERED = 'offered'
+    TAKEN = 'taken'
+    LEFT = 'left'
+
+
+class FoundItemOut(BaseModel):
+    """모델이 제안한 즉흥 물건. 이름, 어디서 주웠는지(빈 글일 수 있다), 상태."""
+
+    name: str
+    note: str = ''
+    status: FoundItemStatus
+
+
 class MessageOut(BaseModel):
     """
     말 하나. role 은 user(사람의 말), assistant(모델의 답), action(사람의 행동)이다.
@@ -353,7 +381,34 @@ class MessageOut(BaseModel):
     # 늘 싣는다. default_factory 라 스키마에 기본값이 적히지 않아 웹의 생성 타입에서는 고르는 칸이다
     # (지금의 화면과 그 테스트를 깨지 않는다)
     suggestions: list[str] = Field(default_factory=list)
+    # 모델이 제안한 즉흥 물건(F27). 제안이 없으면 null. status 가 offered 면 화면이 [넣기] [두기]를 보인다
+    found_item: FoundItemOut | None = None
     created_at: datetime
+
+
+class FoundDecisionIn(BaseModel):
+    """답의 즉흥 물건을 넣을까(true) 둘까(false, F27)."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    take: bool
+
+
+class FoundPictureIn(BaseModel):
+    """즉흥 물건에 붙일 그림(F28-b). asset 서버에 올린 그림의 id 이고, null 이면 뗀다."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    item: str = Field(min_length=7, max_length=26, pattern=r'^found:')
+    image_id: uuid.UUID | None
+
+
+class FoundDropIn(BaseModel):
+    """버릴 즉흥 물건. 상태의 items 의 키(found:이름)다(F27)."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    item: str = Field(min_length=7, max_length=26, pattern=r'^found:')
 
 
 # 고치는 조각 하나의 글. 한 줄이다(조각은 줄 하나다, app/turns/segments.py). 비어 있지 않다
@@ -415,6 +470,15 @@ class StateOut(BaseModel):
     cast: list[str]
     # 늘 싣는다. 기본값이 있어 웹의 생성 타입에서는 고르는 칸이다(지금의 화면과 그 테스트를 깨지 않는다)
     chapter: str | None = None
+    # 즉흥 물건(found:이름)마다 사용자가 붙인 그림(F28-b). 늘 싣는다(웹의 생성 타입에서는 고르는 칸)
+    found_images: dict[str, uuid.UUID] = Field(default_factory=dict)
+
+
+class FoundDecisionOut(BaseModel):
+    """[넣기]·[두기]의 결과. 그 답의 제안(바뀐 상태)과 가지의 끝의 상태."""
+
+    found_item: FoundItemOut
+    state: StateOut
 
 
 class PersonaOut(BaseModel):

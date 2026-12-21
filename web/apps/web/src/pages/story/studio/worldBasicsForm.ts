@@ -13,6 +13,7 @@ export type WorldRating = StoryWorldDetail['rating'];
 export type WorldVisibility = StoryWorldDetail['visibility'];
 
 // referencesAllowed: 세션에 참고 자료(SRD 5.1, 위키백과)를 켜게 해도 되는가(#1338). 게시한 판에 굳는다
+// foundItemsAllowed: 사용자가 판에 없는 소품을 주워 소지품에 넣게 해도 되는가(즉흥 물건, F27). 처음에는 켜져 있다
 export type WorldBasicsDraft = {
   name: string;
   genre: AssetGenre;
@@ -21,6 +22,7 @@ export type WorldBasicsDraft = {
   visibility: WorldVisibility;
   imageId: string | null;
   referencesAllowed: boolean;
+  foundItemsAllowed: boolean;
 };
 
 export function worldBasicsDraft(world: StoryWorldDetail): WorldBasicsDraft {
@@ -32,6 +34,7 @@ export function worldBasicsDraft(world: StoryWorldDetail): WorldBasicsDraft {
     visibility: world.visibility,
     imageId: world.image_id ?? null,
     referencesAllowed: world.references_allowed,
+    foundItemsAllowed: world.found_items_allowed,
   };
 }
 
@@ -63,5 +66,6 @@ export function toWorldBasicsBody(draft: WorldBasicsDraft): StoryWorldUpdate {
     visibility: draft.visibility,
     image_id: draft.imageId,
     references_allowed: draft.referencesAllowed,
+    found_items_allowed: draft.foundItemsAllowed,
   };
 }

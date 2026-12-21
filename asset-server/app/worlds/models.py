@@ -35,6 +35,7 @@ from sqlalchemy import (
     false,
     func,
     literal_column,
+    true,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -295,6 +296,11 @@ class World(Base):
     # 참고 자료(SRD, 위키백과)를 세션에 섞어도 되는가(제작자가 정한다). 게시하면 판에 굳는다(형식 10).
     # 허용해도 사용자가 세션마다 켜야 섞인다(story 서버). TRPG 의 세계관의 references_allowed 와 같은 뜻이다
     references_allowed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # 즉흥 물건(사용자가 판에 없는 소품을 주워 소지품에 넣기)을 허용하는가(F27, 제작자가 정한다). 처음에는 허용한다.
+    # 게시하면 판에 굳는다(형식 11). 즉흥 물건은 판의 조건(문, 엔딩, 선물 규칙)에 쓰이지 않는다(story 서버)
+    found_items_allowed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # 그림 목록(이미지 코드, F28, app/image_codes.py). 캐릭터의 images 와 같은 모양이다
+    images: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default='[]')
 
     rating: Mapped[str] = mapped_column(String(10), default=Rating.ALL, server_default=Rating.ALL.value)
     visibility: Mapped[str] = mapped_column(

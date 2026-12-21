@@ -8,7 +8,7 @@ import type { ConversationDetail } from '../../../api/types';
 type CharacterDocument = ConversationDetail['character']['document'];
 type State = ConversationDetail['state'];
 
-export type InventoryRow = { id: string; name: string; description: string; count: number; consumable: boolean; clothing: boolean };
+export type InventoryRow = { id: string; name: string; description: string; count: number; consumable: boolean; clothing: boolean; imageId: string | null };
 export type Destination = { id: string; name: string; minutes: number; visited: boolean };
 
 /** 소지품의 줄. 서버가 준 차례대로 */
@@ -22,6 +22,7 @@ export function inventoryRows(inventory: State['inventory'], document: Pick<Char
       count: holding.count,
       consumable: item?.consumable ?? false,
       clothing: item?.kind === 'clothing',
+      imageId: item?.image_id ?? null,
     };
   });
 }

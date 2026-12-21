@@ -345,7 +345,7 @@ class IdentityTest(unittest.TestCase):
         game = FakeGame({('POST', self.PATH): {'identity': {'verified': True}}})
         with mock.patch.object(dev_seed, 'call', game):
             self.assertEqual(verify_identity(PROXY, self.ACCOUNT), 'verified')
-        self.assertEqual(game.calls, [('POST', self.PATH, {'token': 'fake:seed_host:1990-01-01'})])
+        self.assertEqual(game.calls, [('POST', self.PATH, {'token': 'fake:seed_host'})])
 
     def test_already_verified_is_fine(self):
         already = SeedError('409', status=409, code='identity_already_verified')

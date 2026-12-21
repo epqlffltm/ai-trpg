@@ -1,7 +1,7 @@
 // web/apps/web/src/pages/trpg/studio/rulebooks/rulebookView.ts
 // 룰북 화면(B9)이 보일 글. 순수한 함수다. 방어 규칙의 이름과 하는 일은 서버의 app/engine/armor.py 와 같은 말로 적는다.
 
-import type { Ability, Armor, RollStyle, RulebookTemplate, RulebookTemplates } from '../../../../api/types';
+import type { Ability, RollStyle, RulebookTemplate, RulebookTemplates } from '../../../../api/types';
 import type { ArmorChoice } from './rulebookForm';
 
 type ArmorText = { label: string; description: string };
@@ -27,13 +27,6 @@ const ROLL_STYLE_TEXTS: Record<RollStyle, ArmorText> = {
 
 export function rollStyleText(style: RollStyle): ArmorText {
   return ROLL_STYLE_TEXTS[style];
-}
-
-/** 한 줄 요약. "세이브로 막음 · 목표 7 · 관통 기준 10", 막지 않으면 "방어구가 막지 않음" */
-export function armorSummary(armor: Armor | null): string {
-  if (!armor) return ARMOR_TEXTS.none.label;
-  const target = armor.mode === 'save' && armor.save_target != null ? ` · 목표 ${armor.save_target}` : '';
-  return `${ARMOR_TEXTS[armor.mode].label}${target} · 관통 기준 ${armor.pierce_base}`;
 }
 
 /** 템플릿의 보일 이름. 목록에 없으면 이름표 그대로 */

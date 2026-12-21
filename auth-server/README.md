@@ -127,10 +127,20 @@ uv run python manage.py send_welcome_credits
 
 휴대폰 본인인증은 본인확인 업체(NICE, KCB 같은 곳)의 화면에서 하고, 받은 글자(`token`)를 이 서버에 낸다.
 실제 업체는 사업자 계약이 있어야 붙일 수 있어서 지금은 가짜 업체(`IDENTITY_PROVIDER=fake`)뿐이다.
-개발 환경은 적지 않아도 가짜 업체로 뜬다. 가짜 업체는 `token` 에 적힌 DI 와 생일을 그대로 믿는다.
+개발 환경은 적지 않아도 가짜 업체로 뜬다. 가짜 업체는 `token` 에 적힌 DI 를 그대로 믿는다.
 
 ```
-fake:<DI>:<생일 YYYY-MM-DD>      예: fake:person-1:1990-05-17
+fake:<DI>      예: fake:person-1
+```
+
+생일은 `token` 에 담지 않는다(F2). 시험용 창에서 나이를 속이지 못하게, 가짜 업체가 DI 마다 정한다.
+운영자가 적어 둔 생일(`FakeIdentityBirth`)이 있으면 그것, 없으면 오늘(한국 날짜)에 만 30세가 되는 날이다.
+다른 나이는 관리 명령으로만 적는다. 화면의 시험용 창은 계정마다 `dev-<public_id>` 를 DI 로 쓴다(`--user` 가 이것을 쓴다).
+
+```
+uv run python manage.py set_fake_birth_date --user <아이디> --age 17
+uv run python manage.py set_fake_birth_date --di dev-guardian --birth-date 2008-03-01
+uv run python manage.py set_fake_birth_date --user <아이디> --clear
 ```
 
 DI 는 업체가 사람마다 주는 값이다. 같은 DI 는 같은 사람이다. 영문, 숫자, `+/=_-` 로 128자까지 쓴다.

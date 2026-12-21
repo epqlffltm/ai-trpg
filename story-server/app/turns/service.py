@@ -43,7 +43,11 @@ from ai_core.provider import ChatMessage, Completion, GenerationParams, Provider
 from ai_core.routing import MODEL_UNAVAILABLE as ROUTE_MODEL_UNAVAILABLE
 from ai_core.routing import Route
 from conversation_core import continuation
+from conversation_core.changes import parse_changes
 from conversation_core.continuation import OverlapTrim
+from conversation_core.images import instruction as image_instruction
+from conversation_core.images import keep_known, read_images
+from conversation_core.images import lookup as image_lookup
 from conversation_core.lookups import lore_chars, with_found_references, with_recalled_lore
 from conversation_core.lorebook import chosen_entries, query_text, ranked, render_lore
 from conversation_core.relay import Relay
@@ -61,6 +65,7 @@ from app.catalog.choice import ChoosableModel, is_choosable
 from app.catalog.models import AiModel
 from app.conversations import repository as conversations
 from app.conversations.models import Conversation, ConversationPersona, ImportedWorld, Message, MessageStatus, Role
+from app.conversations.schemas import FoundItemStatus
 from app.conversations.service import (
     GENERATION_STALE,
     NOT_EDITABLE,
@@ -73,7 +78,7 @@ from app.conversations.service import (
 )
 from app.conversations.views import affection_shown, met_on
 from app.core.dependencies import Viewer
-from app.engine import play
+from app.engine import found, play
 from app.engine.achievements import newly_earned
 from app.engine.endings import is_over
 from app.engine.events import drop_choice
@@ -221,6 +226,7 @@ def saved(message: Message) -> SavedMessage:
         ending_id=message.ending_id,
         chapter_id=message.chapter_id,
         suggestions=tuple(message.suggestions or ()),
+        found_item=message.found_item,
     )
 
 
@@ -341,7 +347,16 @@ def card_for(branch: Branch, state: StoryState, stage: Staging, options: PromptO
     scene = scene_card(branch.briefing, branch.world, state, stage.cast, stage.direction)
     block = lore.block if lore is not None else None
     story = story_of(branch, options.context_chars)
-    return render_card(branch.briefing, scene, options.suggestions, branch.persona, block, branch.memory, story)
+    offer = found_offerable(branch, state)
+    images = image_instruction(read_images(branch.document.get('images') or ()))
+    return render_card(
+        branch.briefing, scene, options.suggestions, branch.persona, block, branch.memory, story, offer, images
+    )
+
+
+def found_offerable(branch: Branch, state: StoryState) -> bool:
+    """이 차례에 즉흥 물건을 제안받는가. 판이 허용하고 자리가 남았을 때다(F27)."""
+    return branch.world.found_items_allowed and not found.is_full(state)
 
 
 def turns_of(messages: Sequence[Message], current: uuid.UUID) -> list[Turn]:
@@ -438,7 +453,19 @@ def new_generation(conversation: Conversation, owner_id: uuid.UUID, parent_id: u
     )
 
 
-def result_of(completion: Completion, route: Route, segments: tuple[Segment, ...], dropped: int) -> TurnResult:
+def known_images(segments: tuple[Segment, ...], images: Mapping[str, str]) -> tuple[Segment, ...]:
+    """조각의 {img:…} 가운데 이 판의 그림만 남긴다(F28). 그림만 있던 조각이 비면 뺀다."""
+    kept = (replace(segment, text=keep_known(segment.text, images).strip()) for segment in segments)
+    return tuple(segment for segment in kept if segment.text)
+
+
+def result_of(
+    completion: Completion,
+    route: Route,
+    segments: tuple[Segment, ...],
+    dropped: int,
+    images: Mapping[str, str] | None = None,
+) -> TurnResult:
     """
     다 받은 답. segments 는 흘려보내며 자른 조각이다. 남은 조각이 없으면(모두 장면 밖의 인물이었어도) failed 다.
     길이 상한에서 잘렸으면 partial 이고 다음 답 추천이 없다. 다 썼으면 표식 뒤의 선택지를 거른다.
@@ -446,12 +473,16 @@ def result_of(completion: Completion, route: Route, segments: tuple[Segment, ...
     """
     cost, _ = charge_of(completion, route.price)
     usage = {'input_tokens': completion.input_tokens, 'output_tokens': completion.output_tokens, 'cost_usd': cost}
+    segments = known_images(segments, images or {})
     if not segments:
         return TurnResult(segments=(), outcome=Outcome.FAILED, error_code=EMPTY, dropped=dropped, **usage)
     if completion.truncated:
         return TurnResult(segments=segments, outcome=Outcome.PARTIAL, dropped=dropped, **usage)
     suggestions = tuple(parse_suggestions(split_answer(completion.text)[1]))
-    return TurnResult(segments=segments, outcome=Outcome.COMPLETE, suggestions=suggestions, dropped=dropped, **usage)
+    found = parse_changes(completion.text).found
+    return TurnResult(
+        segments=segments, outcome=Outcome.COMPLETE, suggestions=suggestions, found=found, dropped=dropped, **usage
+    )
 
 
 def failure_of(segments: tuple[Segment, ...], dropped: int, code: str) -> TurnResult:
@@ -474,8 +505,24 @@ def answer_of(start: TurnStart, result: TurnResult, now: datetime) -> Message | 
         segments=segment_dicts(result.segments),
         cast=list(start.cast),
         suggestions=list(result.suggestions),
+        found_item=offer_of(start, result),
         created_at=now,
     )
+
+
+def offer_of(start: TurnStart, result: TurnResult) -> dict | None:
+    """
+    답에 붙일 즉흥 물건의 제안(F27). 받을 수 있는 세션이고 이름이 맞을 때만이다. 아니면 None(답은 그대로다).
+    자리(상한)는 사람이 [넣기]를 누를 때 다시 본다.
+    """
+    if result.found is None or start.found_items is None:
+        return None
+    try:
+        name = found.clean_name(result.found.name)
+        found.require_new_name(name, start.found_items)
+    except found.FoundRefused:
+        return None
+    return {'name': name, 'note': found.clean_note(result.found.note), 'status': FoundItemStatus.OFFERED.value}
 
 
 def extension_of(start: TurnStart, result: TurnResult) -> SavedMessage | None:
@@ -735,6 +782,8 @@ def turn_start(
         cast=stage.cast,
         labels=labels_for(branch.briefing, stage.cast),
         expressions=expressions_for(branch.briefing, stage.cast),
+        found_items=branch.briefing.world_items() if found_offerable(branch, state) else None,
+        images=image_lookup(read_images(branch.document.get('images') or ())),
         state=state_view(branch.world, state, stage.cast, shown_in_turn(branch, stage)),
         lore=lore,
         references=references_query(branch, recent),
@@ -1069,7 +1118,7 @@ async def call_model(route: Route, start: TurnStart, params: GenerationParams, c
             '모델을 부르다 예상하지 못한 오류가 났습니다', extra={'generation_id': str(start.generation_id)}
         )
         return failure_of(*collector.finish(), SERVER_ERROR)
-    return result_of(completion, route, *collector.finish())
+    return result_of(completion, route, *collector.finish(), start.images)
 
 
 def log_dropped(start: TurnStart, result: TurnResult) -> None:

@@ -6,8 +6,8 @@
 
 import { Notice } from '@ai-trpg/ui';
 import { FakeIdentityForm } from '../identity/FakeIdentityForm';
-import { koreanToday, providerKind } from '../identity/identityProvider';
-import { GUARDIAN_FAKE_DI, GUARDIAN_PRESETS } from './guardianPresets';
+import { providerKind } from '../identity/identityProvider';
+import { GUARDIAN_FAKE_DI } from './guardianPresets';
 import { useGuardianConsent } from './useGuardianConsent';
 import { useLinkToken } from './useLinkToken';
 
@@ -51,11 +51,9 @@ function ConsentForm({ busy, onToken }: { busy: boolean; onToken: (token: string
   if (providerKind() !== 'fake') return <Notice>지금은 본인인증을 할 수 없습니다. 본인확인 업체를 준비하고 있습니다.</Notice>;
   return (
     <FakeIdentityForm
-      initialDi={GUARDIAN_FAKE_DI}
-      presets={GUARDIAN_PRESETS}
-      note="실제 휴대폰 인증이 아닙니다. 보호자의 생일과 사람 식별값을 골라 흐름을 봅니다. 회원 본인의 식별값을 적으면 막힙니다."
-      submitLabel="이 사람으로 동의하기"
-      today={koreanToday()}
+      di={GUARDIAN_FAKE_DI}
+      note="실제 휴대폰 인증이 아닙니다. 시험용 업체가 보호자 한 사람으로 확인합니다(기본은 성인)."
+      submitLabel="인증하고 동의하기"
       busy={busy}
       onToken={onToken}
     />

@@ -48,6 +48,8 @@ function world(): StoryWorldDetail {
     shortcuts: [],
     achievements: [],
     references_allowed: false,
+    found_items_allowed: true,
+    images: [],
     lorebooks: [BOOK],
     latest_version: null,
     published_at: null,

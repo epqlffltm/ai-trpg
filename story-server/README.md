@@ -328,6 +328,31 @@ event: failed   data: {"code": "timeout"}                                    답
   `once` 인 규칙은 그 인물에게 그 물건을 처음 건넬 때만 든다. 맞는 규칙이 없으면 물건만 건네진다.
   행동 말에는 호감도가 오르면 "반가워했다", 내리면 "달가워하지 않았다"가 적힌다(얼마나는 적지 않는다). 시각은 흐르지 않고, 후일담에도 된다.
 
+### 그림 코드
+
+세계관의 그림 목록(판의 형식 12, 이미지 코드 F28, `conversation_core/images.py`)을 세션에 쓴다.
+
+- `auto` 인 그림만 카드의 "[그림]" 에 간다(40개까지). 답을 저장할 때 조각의 `{img:…}` 가운데 이 판의 코드나 이름만 코드로 남기고 나머지는 지운다. 그림만 있던 조각이 비면 뺀다.
+- 세션의 `view.images`(`{code, name, image_id}`)로 화면이 그림을 그린다.
+- 즉흥 물건에는 사용자가 올린 그림을 붙인다(`POST /api/v1/story/conversations/{id}/found-items/picture` `{"item", "image_id"}`, null 이면 뗀다). 상태의 `found_images` 에 적고, 마지막 하나를 버리면 뗀다. 그림이 그 사람의 것인지는 보지 않는다(세션은 본인만 본다).
+
+### 즉흥 물건
+
+사용자가 이야기 속에서 판에 없는 소품을 주우면 소지품에 넣을 수 있다(F27, `app/engine/found.py`, `app/turns/found_items.py`).
+모델의 글만으로는 상태가 바뀌지 않는다. 모델이 제안하고, 서버가 검사하고, 사람이 [넣기]를 누를 때만 넣는다.
+
+- **제안.** 판이 허용하고(`found_items_allowed`, 판의 형식 11. 10 까지는 허용) 자리가 남았으면 카드에 "[즉흥 물건]" 지시가 붙는다.
+  모델은 본문 뒤 `<changes>` 에 `found 이름 | 어디서` 한 줄을 쓴다(`conversation_core/changes.py`). 흘리지 않고 저장하지 않는다.
+  이름이 맞으면(1~20자, 꺾쇠·세로줄·콜론·제어 글자 없음, 판의 물건의 id 나 이름과 다름) 답의 `found_item` 에 `{"name", "note", "status": "offered"}` 를 적는다.
+- **[넣기]·[두기].** `POST /api/v1/story/messages/{id}/found-item` `{"take": true|false}`. 가지의 끝인 답에서만 된다(409 `not_latest`).
+  이미 골랐으면 409 `found_not_offered`. 넣을 때 다시 검사한다(422 `found_full`, `found_not_allowed`, `found_world_item`, `found_bad_name`).
+  넣으면 그 답에 상태를 붙인다(소지품의 키 `found:이름`). 모델을 부르지 않고 청구하지 않는다.
+- **버리기.** `POST /api/v1/story/conversations/{id}/found-items/drop` `{"item": "found:이름"}`. 가지의 끝의 말에 상태를 붙인다(이미 있으면 바꾼다).
+  판의 물건은 버리지 못한다(422). 없으면 422 `not_held`.
+- **쓰임.** 건넬 수 있지만(`give`) 선물 규칙은 판의 물건만 가리키므로 호감도는 그대로다. 조건(`hold_item`, `gave_item`)과 효과(`take_item`)에도 쓰이지 않는다.
+  한 가지의 즉흥 물건은 모두 합쳐 100개까지다. 버리거나 건네면 자리가 생긴다.
+- 답을 쓰는 중이면 409 `generation_in_progress` 다.
+
 ### 다시 생성과 멈추기
 
 chat 의 것과 같은 모양이다(`app/turns/service.py` 의 `begin_regenerate`, `app/turns/stops.py`).
