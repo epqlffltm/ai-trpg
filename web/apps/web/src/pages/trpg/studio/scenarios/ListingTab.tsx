@@ -48,7 +48,7 @@ function ListingForm({ scenarioId, listing }: { scenarioId: string; listing: Lis
   }
 
   return (
-    <ScenarioForm label="소개" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={Object.keys(hints).length > 0} onSubmit={() => void submit()}>
+    <ScenarioForm label="소개" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={Object.keys(hints).length > 0} onSubmit={submit}>
       <PublicationStatus scenarioId={scenarioId} listing={listing} />
       <PortraitChooser
         name="표지"

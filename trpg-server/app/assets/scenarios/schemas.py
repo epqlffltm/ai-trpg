@@ -63,7 +63,6 @@ from app.assets.models import (
     QUEST_MAX_TIME_LIMIT_MINUTES,
     ROUND_MAX_MINUTES,
     SCENARIO_MAX_ACHIEVEMENTS,
-    SCENARIO_MAX_BESTIARIES,
     SCENARIO_MAX_CHAPTERS,
     SCENARIO_MAX_COVERS,
     SCENARIO_MAX_ENCOUNTERS,
@@ -132,18 +131,6 @@ def reject_duplicates(lorebook_ids: list[uuid.UUID]) -> list[uuid.UUID]:
 
 
 LorebookIds = Annotated[list[uuid.UUID], Field(max_length=SCENARIO_MAX_LOREBOOKS), AfterValidator(reject_duplicates)]
-
-
-def reject_duplicate_bestiaries(bestiary_ids: list[uuid.UUID]) -> list[uuid.UUID]:
-    """같은 몬스터 도감이 두 번 있으면 거부한다."""
-    if len(set(bestiary_ids)) != len(bestiary_ids):
-        raise ValueError('같은 도감이 두 번 있습니다.')
-    return bestiary_ids
-
-
-BestiaryIds = Annotated[
-    list[uuid.UUID], Field(max_length=SCENARIO_MAX_BESTIARIES), AfterValidator(reject_duplicate_bestiaries)
-]
 
 
 class RecommendedPlayers(BaseModel):
@@ -524,7 +511,7 @@ class NpcSheet(BaseModel):
     resistances: Resistances = ()
     # 타고난 피해의 성질(#886 ③). 공격과 무기에 성질이 없을 때 그 인물의 피해의 성질이다(불의 정령). 비우면 없다
     nature: Key | None = None
-    # 한편인 몬스터들(#254). 도감의 몬스터 ID 다. 이 몬스터들은 이 인물을 치지 않는다(네크로맨서와 해골).
+    # 한편인 몬스터들(#254). 로어북의 몬스터 항목 ID 다. 이 몬스터들은 이 인물을 치지 않는다(네크로맨서와 해골).
     # 비우면 어느 몬스터와도 한편이 아니다. 시트를 적은 몬스터인지는 게시할 때 본다(npc_ally_missing)
     allied_monsters: AlliedMonsters = []
     # 방어 태세를 잡는 때(#254). 몬스터 시트와 같다. 싸우는 인물만 방어한다(차례를 받는 인물). 비우면 방어하지 않는다
@@ -598,10 +585,10 @@ Natures = Annotated[list[Key], Field(max_length=RULESET_MAX_NATURES), AfterValid
 
 class MonsterSheet(BaseModel):
     """
-    몬스터 시트 하나. 붙인 도감의 몬스터 하나(monster_id)에 숫자를 준다.
+    몬스터 시트 하나. 붙인 로어북의 몬스터 항목 하나(monster_id)에 숫자를 준다.
 
     시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.
-    가리키는 몬스터가 붙인 도감에 있는지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
+    가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -991,7 +978,7 @@ class QuestCondition(BaseModel):
     """
     퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).
 
-    reach_place 는 장소 항목, defeat_monster 는 붙인 도감의 몬스터(시트를 적은 것),
+    reach_place 는 장소 항목, defeat_monster 는 붙인 로어북의 몬스터 항목(시트를 적은 것),
     hold_item 과 lose_item 은 물건 항목,
     defeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.
     campaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.
@@ -1580,7 +1567,7 @@ PlacedTraps = Annotated[list[PlacedTrap], Field(max_length=SCENARIO_MAX_TRAPS)]
 
 class WanderMonster(BaseModel):
     """
-    무작위 조우 표의 한 줄(#283). 붙인 도감의 몬스터 하나(monster_id)가 count 마리 나온다.
+    무작위 조우 표의 한 줄(#283). 붙인 로어북의 몬스터 항목 하나(monster_id)가 count 마리 나온다.
 
     weight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.
     surprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.
@@ -2064,7 +2051,6 @@ class ScenarioCreate(AssetCreate):
     rulebook_id: uuid.UUID | None = None
     world_id: uuid.UUID | None = None
     lorebook_ids: LorebookIds = []
-    bestiary_ids: BestiaryIds = []
     openings: Openings = []
     recommended_players: RecommendedPlayers = RecommendedPlayers(min=1, max=TABLE_MAX_PLAYERS)
     pregens: Pregens = []
@@ -2124,7 +2110,7 @@ class ScenarioUpdate(AssetUpdate):
     rulebook_id, world_id, default_sheet, default_npc_sheet, player_made_hp, start_place, currency 는
     null 을 보내면 비운다.
     보내지 않으면 그대로 둔다.
-    lorebook_ids, bestiary_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,
+    lorebook_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,
     quests, routes, landmarks, place_items, covers, traps, pictures, submaps, wanders, happenings, chapters,
     achievements, npc_places, character_modes 는
     보낸 목록으로 통째로 바꾼다.
@@ -2140,7 +2126,6 @@ class ScenarioUpdate(AssetUpdate):
     rulebook_id: uuid.UUID | None = None
     world_id: uuid.UUID | None = None
     lorebook_ids: LorebookIds | None = None
-    bestiary_ids: BestiaryIds | None = None
     openings: Openings | None = None
     recommended_players: RecommendedPlayers | None = None
     pregens: Pregens | None = None
@@ -2226,7 +2211,6 @@ class ScenarioDetail(ScenarioSummary):
     rulebook_id: uuid.UUID | None
     world_id: uuid.UUID | None
     lorebook_ids: list[uuid.UUID]
-    bestiary_ids: list[uuid.UUID]
     openings: list[str]
     recommended_players: RecommendedPlayers
     pregens: list[Pregen]

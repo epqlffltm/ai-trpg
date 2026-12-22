@@ -58,7 +58,7 @@ export function ScenesTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">조건이 맞은 뒤의 첫 답에 이 그림이 배경과 캐릭터를 대신합니다. 설명은 그 답을 쓸 때 모델이 읽습니다.</p>
       {scenes.length === 0 ? <p>아직 이벤트 씬이 없습니다.</p> : null}

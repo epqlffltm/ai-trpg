@@ -16,6 +16,7 @@ import { defaultDefense } from './AttacksEditor';
 import { attackDrafts, attacksHints, toAttacks } from './attacksForm';
 import { allyChoices, hasNpcHints, npcDraft, npcHints, npcLine, withAlly } from './npcForm';
 import { problemLine } from './publishProblems';
+import { saveButton } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -27,7 +28,7 @@ const MONK = '00000000-0000-4000-8000-00000000b002';
 const GONE = '00000000-0000-4000-8000-00000000b003';
 const SWORD = '00000000-0000-4000-8000-00000000a001';
 const BREAD = '00000000-0000-4000-8000-00000000a002';
-const BESTIARY = '00000000-0000-4000-8000-0000000000d4';
+const MONSTER_BOOK = '00000000-0000-4000-8000-0000000000d4';
 const GHOUL = '00000000-0000-4000-8000-00000000c001';
 const LICH = '00000000-0000-4000-8000-00000000c002';
 const rules = RULES as unknown as Ruleset;
@@ -64,7 +65,7 @@ function scenario(extra: Record<string, unknown> = {}) {
 }
 
 function monster(id: string, name: string) {
-  return { id, name, kind: 'undead', content: '', unique: false, created_at: '', updated_at: '' };
+  return { id, name, kind: 'monster', monster_kind: 'undead', keywords: [], content: '', true_names: [], unique: false, created_at: '', updated_at: '' };
 }
 
 function signedIn(start: Record<string, unknown> = {}) {
@@ -76,7 +77,7 @@ function signedIn(start: Record<string, unknown> = {}) {
     [`GET ${GAME}/rulebooks/${RULEBOOK}`]: () => json(200, { id: RULEBOOK, title: '규칙', description: '', gm_guide: '', rules: RULES }),
     [`GET ${GAME}/lorebooks/${LOREBOOK}/entries`]: () =>
       json(200, [entry(GUARD, '늙은 문지기', 'person'), entry(MONK, '수도사', 'person'), entry(SWORD, '녹슨 검', 'item'), entry(BREAD, '검은 빵', 'item')]),
-    [`GET ${GAME}/bestiaries/${BESTIARY}/monsters`]: () => json(200, [monster(GHOUL, '구울'), monster(LICH, '리치')]),
+    [`GET ${GAME}/lorebooks/${MONSTER_BOOK}/entries`]: () => json(200, [monster(GHOUL, '구울'), monster(LICH, '리치')]),
     [`GET ${SCENARIO}`]: () => json(200, current),
     [`GET ${SCENARIO}/publish-check`]: () => json(200, { ready: true, problems: [] }),
     [`PATCH ${SCENARIO}`]: (request) => {
@@ -107,7 +108,7 @@ describe('인물 탭', () => {
     for (const [name, value] of [['근력', '10'], ['민첩', '10'], ['건강', '10'], ['최대 HP', '8']]) {
       await userEvent.type(form.getByRole('textbox', { name }), value as string);
     }
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
     expect(patches(seen)[0]).toEqual({ default_npc_sheet: { abilities: { str: 10, dex: 10, con: 10 }, max_hp: 8 } });
   });
@@ -185,7 +186,7 @@ describe('인물 탭', () => {
       xp: 0,
     };
     const { seen } = signedIn({
-      bestiary_ids: [BESTIARY],
+      lorebook_ids: [LOREBOOK, MONSTER_BOOK],
       monster_sheets: [ghoulSheet],
       npc_sheets: [{ ...MONK_SHEET, allied_monsters: [LICH] }],
     });

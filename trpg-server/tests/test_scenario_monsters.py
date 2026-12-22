@@ -1,12 +1,12 @@
 # trpg-server/tests/test_scenario_monsters.py
 
 """
-시나리오의 몬스터(#231 1b)를 검증한다. 시나리오가 몬스터 도감을 붙이고 몬스터마다 시트를 적는다.
+시나리오의 몬스터(#231 1b)를 검증한다. 시나리오가 로어북을 붙이고 그 몬스터 항목(F9)마다 시트를 적는다.
 
 넷을 본다.
-  - 시나리오: 도감과 몬스터 시트를 적고 읽고 고친다. 모양과 가리키는 도감만 본다.
-  - 도감: 시나리오가 붙인 도감은 지울 수 없다. 몬스터는 지울 수 있다(게시할 때 걸린다).
-  - 게시: 시트가 붙인 도감의 몬스터를 가리키는지, 규칙에 맞는지. 시트를 적은 몬스터만 판에 들어간다.
+  - 시나리오: 로어북과 몬스터 시트를 적고 읽고 고친다. 모양만 본다.
+  - 로어북: 시나리오가 붙인 로어북은 지울 수 없다. 몬스터 항목은 지울 수 있다(게시할 때 걸린다).
+  - 게시: 시트가 붙인 로어북의 몬스터 항목을 가리키는지, 규칙에 맞는지. 시트를 적은 몬스터만 판에 들어간다.
   - 판: 형식 21 에 실린다. 옛 판은 몬스터 없이 읽는다. 같은 몬스터가 두 번 있는 판은 받지 않는다.
 """
 
@@ -18,7 +18,6 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 from server_core.testing.tokens import SigningKey, make_access_claims, make_token
 
-from app.assets.models import SCENARIO_MAX_BESTIARIES
 from app.assets.scenarios.snapshot import SNAPSHOT_FORMAT, Snapshot, read_snapshot
 from app.assets.scenarios.upgrades import upgrade_from_20
 from app.main import API_PREFIX
@@ -30,7 +29,6 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
 SOMEONE_ELSE = uuid.UUID('99999999-2222-4333-8444-555555555555')
@@ -43,7 +41,7 @@ SKELETON_SHEET = make_sheet(str=13, max_hp=13)
 
 @pytest.fixture
 def me(signing_key: SigningKey) -> dict[str, str]:
-    """내 토큰이 실린 머리말. 도감과 시나리오를 만드는 사람이다."""
+    """내 토큰이 실린 머리말. 로어북과 시나리오를 만드는 사람이다."""
     return bearer(signing_key, ME)
 
 
@@ -64,32 +62,39 @@ async def post(client: AsyncClient, url: str, headers: dict[str, str], **body) -
     return response.json()
 
 
-async def add_monster(client: AsyncClient, headers: dict[str, str], bestiary: dict, name: str, kind: str) -> dict:
-    url = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
-    return await post(client, url, headers, name=name, content=f'{name}의 설명', kind=kind)
+def entry_url(book: dict, entry: dict | None = None) -> str:
+    """로어북의 항목 주소. entry 를 주면 그 항목 하나의 주소다."""
+    url = f'{LOREBOOKS_URL}/{book["id"]}/entries'
+    return f'{url}/{entry["id"]}' if entry else url
+
+
+async def add_monster(client: AsyncClient, headers: dict[str, str], book: dict, name: str, kind: str) -> dict:
+    """로어북에 몬스터 항목 하나를 더한다."""
+    body = {'name': name, 'content': f'{name}의 설명', 'kind': 'monster', 'monster_kind': kind}
+    return await post(client, entry_url(book), headers, **body)
 
 
 @pytest.fixture
 async def beasts(client: AsyncClient, me: dict[str, str]) -> dict:
-    """몬스터 셋(수로 쥐, 해골 병사, 쓰지 않는 골렘)이 든 도감."""
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
+    """몬스터 셋(수로 쥐, 해골 병사, 쓰지 않는 골렘)이 든 로어북."""
+    book = await post(client, LOREBOOKS_URL, me, title='지하 수로의 것들')
     return {
-        'bestiary': bestiary,
-        'rat': await add_monster(client, me, bestiary, '수로 쥐', 'beast'),
-        'skeleton': await add_monster(client, me, bestiary, '해골 병사', 'undead'),
-        'golem': await add_monster(client, me, bestiary, '돌 골렘', 'construct'),
+        'book': book,
+        'rat': await add_monster(client, me, book, '수로 쥐', 'beast'),
+        'skeleton': await add_monster(client, me, book, '해골 병사', 'undead'),
+        'golem': await add_monster(client, me, book, '돌 골렘', 'construct'),
     }
 
 
 async def create_scenario(client: AsyncClient, headers: dict[str, str], beasts: dict | None, **fields) -> dict:
-    """룰북, 스타팅, 기본 시트가 있는 시나리오. beasts 를 주면 그 도감을 붙인다."""
+    """룰북, 스타팅, 기본 시트가 있는 시나리오. beasts 를 주면 그 로어북을 붙인다."""
     rulebook = await post(client, RULEBOOKS_URL, headers, title='룰북')
     body = {
         'title': '지하 수로',
         'rulebook_id': rulebook['id'],
         'openings': ['물 떨어지는 소리가 난다.'],
         'default_sheet': SHEET,
-        'bestiary_ids': [beasts['bestiary']['id']] if beasts else [],
+        'lorebook_ids': [beasts['book']['id']] if beasts else [],
     }
     body.update(fields)
     return await post(client, SCENARIOS_URL, headers, **body)
@@ -136,21 +141,21 @@ def sheet_for(monster: dict, sheet: dict, attacks: list | None = None) -> dict:
 # --- 시나리오: 적고 읽고 고친다 ---
 
 
-async def test_bestiaries_and_monster_sheets_are_saved_and_read_back(
-    client: AsyncClient, me: dict[str, str], beasts: dict
-):
+async def test_monster_sheets_are_saved_and_read_back(client: AsyncClient, me: dict[str, str], beasts: dict):
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
 
     read = (await client.get(f'{SCENARIOS_URL}/{scenario["id"]}', headers=me)).json()
 
-    assert read['bestiary_ids'] == [beasts['bestiary']['id']]
+    assert read['lorebook_ids'] == [beasts['book']['id']]
     assert read['monster_sheets'] == [sheet_for(beasts['rat'], RAT_SHEET)]
 
 
-async def test_a_scenario_starts_without_bestiaries_or_monster_sheets(client: AsyncClient, me: dict[str, str]):
+async def test_a_scenario_starts_without_monster_sheets(client: AsyncClient, me: dict[str, str]):
     scenario = await create_scenario(client, me, None)
 
-    assert (scenario['bestiary_ids'], scenario['monster_sheets']) == ([], [])
+    assert scenario['monster_sheets'] == []
+    # 도감은 없어졌다(F9). 몬스터는 로어북의 항목이다
+    assert 'bestiary_ids' not in scenario
 
 
 @pytest.mark.parametrize(
@@ -165,10 +170,8 @@ async def test_a_scenario_starts_without_bestiaries_or_monster_sheets(client: As
         {'monster_sheets': [{'monster_id': NO_SUCH_ID, 'sheet': {'abilities': {}, 'max_hp': 0}}]},
         # 모르는 칸
         {'monster_sheets': [{'monster_id': NO_SUCH_ID, 'sheet': SHEET, 'count': 3}]},
-        # 같은 도감이 두 번
-        {'bestiary_ids': [NO_SUCH_ID, NO_SUCH_ID]},
-        # 도감은 상한까지다
-        {'bestiary_ids': [str(uuid.uuid4()) for _ in range(SCENARIO_MAX_BESTIARIES + 1)]},
+        # 도감은 없어졌다(F9). 옛 칸을 보내면 모르는 칸이다
+        {'bestiary_ids': []},
     ],
 )
 async def test_rejects_bad_monster_fields(client: AsyncClient, me: dict[str, str], fields: dict):
@@ -177,36 +180,22 @@ async def test_rejects_bad_monster_fields(client: AsyncClient, me: dict[str, str
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-async def test_only_my_own_bestiaries_can_be_attached(client: AsyncClient, me: dict[str, str], them: dict[str, str]):
-    theirs = await post(client, BESTIARIES_URL, them, title='남의 도감')
-    lorebook = await post(client, LOREBOOKS_URL, me, title='로어북')
-
-    for bestiary_id in (theirs['id'], NO_SUCH_ID, lorebook['id']):
-        response = await client.post(
-            SCENARIOS_URL, json=with_model({'title': '지하 수로', 'bestiary_ids': [bestiary_id]}), headers=me
-        )
-
-        # 남의 도감, 없는 도감, 다른 종류의 자산은 모두 같은 답이다
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert 'bestiary_ids' in response.json()['detail']
-
-
 async def test_updating_replaces_the_lists(client: AsyncClient, me: dict[str, str], beasts: dict):
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
-    other = await post(client, BESTIARIES_URL, me, title='무덤의 것들')
+    other = await post(client, LOREBOOKS_URL, me, title='무덤의 것들')
     url = f'{SCENARIOS_URL}/{scenario["id"]}'
 
     changed = await client.patch(
         url,
-        json={'bestiary_ids': [other['id']], 'monster_sheets': [sheet_for(beasts['skeleton'], SKELETON_SHEET)]},
+        json={'lorebook_ids': [other['id']], 'monster_sheets': [sheet_for(beasts['skeleton'], SKELETON_SHEET)]},
         headers=me,
     )
-    cleared = await client.patch(url, json={'bestiary_ids': [], 'monster_sheets': []}, headers=me)
+    cleared = await client.patch(url, json={'lorebook_ids': [], 'monster_sheets': []}, headers=me)
 
     assert changed.status_code == status.HTTP_200_OK
-    assert changed.json()['bestiary_ids'] == [other['id']]
+    assert changed.json()['lorebook_ids'] == [other['id']]
     assert changed.json()['monster_sheets'] == [sheet_for(beasts['skeleton'], SKELETON_SHEET)]
-    assert (cleared.json()['bestiary_ids'], cleared.json()['monster_sheets']) == ([], [])
+    assert (cleared.json()['lorebook_ids'], cleared.json()['monster_sheets']) == ([], [])
 
 
 async def test_updating_without_the_fields_keeps_them(client: AsyncClient, me: dict[str, str], beasts: dict):
@@ -214,19 +203,19 @@ async def test_updating_without_the_fields_keeps_them(client: AsyncClient, me: d
 
     response = await client.patch(f'{SCENARIOS_URL}/{scenario["id"]}', json={'title': '새 제목'}, headers=me)
 
-    assert response.json()['bestiary_ids'] == [beasts['bestiary']['id']]
+    assert response.json()['lorebook_ids'] == [beasts['book']['id']]
     assert response.json()['monster_sheets'] == [sheet_for(beasts['rat'], RAT_SHEET)]
 
 
-# --- 도감: 붙인 동안은 지울 수 없다 ---
+# --- 로어북: 붙인 동안은 지울 수 없다 ---
 
 
-async def test_an_attached_bestiary_cannot_be_deleted(client: AsyncClient, me: dict[str, str], beasts: dict):
+async def test_an_attached_monster_lorebook_cannot_be_deleted(client: AsyncClient, me: dict[str, str], beasts: dict):
     scenario = await create_scenario(client, me, beasts)
-    url = f'{BESTIARIES_URL}/{beasts["bestiary"]["id"]}'
+    url = f'{LOREBOOKS_URL}/{beasts["book"]["id"]}'
 
     in_use = await client.delete(url, headers=me)
-    await client.patch(f'{SCENARIOS_URL}/{scenario["id"]}', json={'bestiary_ids': []}, headers=me)
+    await client.patch(f'{SCENARIOS_URL}/{scenario["id"]}', json={'lorebook_ids': []}, headers=me)
     detached = await client.delete(url, headers=me)
 
     assert in_use.status_code == status.HTTP_409_CONFLICT
@@ -296,7 +285,7 @@ async def test_only_monsters_with_a_sheet_go_into_the_version(client: AsyncClien
 
 
 async def test_a_scenario_without_monster_sheets_has_no_monsters(client: AsyncClient, me: dict[str, str], beasts: dict):
-    # 도감을 붙였어도 시트를 적지 않았으면 몬스터가 없는 판이다
+    # 몬스터 항목이 든 로어북을 붙였어도 시트를 적지 않았으면 몬스터가 없는 판이다
     snapshot = await published(client, me, await create_scenario(client, me, beasts))
 
     assert snapshot['monsters'] == []
@@ -305,32 +294,53 @@ async def test_a_scenario_without_monster_sheets_has_no_monsters(client: AsyncCl
 async def test_a_version_keeps_the_monster_as_it_was(client: AsyncClient, me: dict[str, str], beasts: dict):
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
     await published(client, me, scenario)
-    monster_url = f'{BESTIARIES_URL}/{beasts["bestiary"]["id"]}/monsters/{beasts["rat"]["id"]}'
-    await client.patch(monster_url, json={'name': '큰 쥐', 'kind': 'other'}, headers=me)
+    monster_url = entry_url(beasts['book'], beasts['rat'])
+    await client.patch(monster_url, json={'name': '큰 쥐', 'monster_kind': 'other'}, headers=me)
 
     first = (await client.get(f'{SCENARIOS_URL}/{scenario["id"]}/versions/1', headers=me)).json()['snapshot']
 
-    # 판은 고치지 않는다. 도감을 고친 것은 다음 판에 들어간다
+    # 판은 고치지 않는다. 항목을 고친 것은 다음 판에 들어간다
     assert (first['monsters'][0]['name'], first['monsters'][0]['kind']) == ('수로 쥐', 'beast')
     assert (await published(client, me, scenario))['monsters'][0]['name'] == '큰 쥐'
 
 
-async def test_a_sheet_for_a_monster_of_an_unattached_bestiary_is_refused(
+async def test_a_sheet_for_a_monster_of_an_unattached_lorebook_is_refused(
     client: AsyncClient, me: dict[str, str], beasts: dict
 ):
-    other = await post(client, BESTIARIES_URL, me, title='무덤의 것들')
+    other = await post(client, LOREBOOKS_URL, me, title='무덤의 것들')
     ghost = await add_monster(client, me, other, '망령', 'undead')
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(ghost, SKELETON_SHEET)])
 
     assert await refused(client, me, scenario) == ['monster_sheet_missing']
 
 
-async def test_detaching_the_bestiary_leaves_the_sheet_pointing_at_nothing(
+async def test_detaching_the_lorebook_leaves_the_sheet_pointing_at_nothing(
     client: AsyncClient, me: dict[str, str], beasts: dict
 ):
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
-    await client.patch(f'{SCENARIOS_URL}/{scenario["id"]}', json={'bestiary_ids': []}, headers=me)
+    await client.patch(f'{SCENARIOS_URL}/{scenario["id"]}', json={'lorebook_ids': []}, headers=me)
 
+    assert await refused(client, me, scenario) == ['monster_sheet_missing']
+
+
+async def test_a_sheet_for_an_entry_that_is_not_a_monster_is_refused(
+    client: AsyncClient, me: dict[str, str], beasts: dict
+):
+    harbor = await post(client, entry_url(beasts['book']), me, name='항구', kind='place')
+    scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(harbor, RAT_SHEET)])
+
+    assert await refused(client, me, scenario) == ['monster_sheet_missing']
+
+
+async def test_turning_a_monster_into_another_kind_is_caught_when_publishing(
+    client: AsyncClient, me: dict[str, str], beasts: dict
+):
+    scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
+
+    changed = await client.patch(entry_url(beasts['book'], beasts['rat']), json={'kind': 'species'}, headers=me)
+
+    # 종류를 바꾸면 타입과 네임드는 서버가 비운다. 시트는 이제 몬스터를 가리키지 않는다
+    assert (changed.json()['monster_kind'], changed.json()['unique']) == (None, False)
     assert await refused(client, me, scenario) == ['monster_sheet_missing']
 
 
@@ -338,9 +348,9 @@ async def test_deleting_a_monster_with_a_sheet_is_caught_when_publishing(
     client: AsyncClient, me: dict[str, str], beasts: dict
 ):
     scenario = await create_scenario(client, me, beasts, monster_sheets=[sheet_for(beasts['rat'], RAT_SHEET)])
-    monster_url = f'{BESTIARIES_URL}/{beasts["bestiary"]["id"]}/monsters/{beasts["rat"]["id"]}'
+    monster_url = entry_url(beasts['book'], beasts['rat'])
 
-    # 몬스터는 행을 실제로 지운다. 시나리오가 쓰고 있어도 막지 않고, 게시할 때 알려 준다
+    # 항목은 행을 실제로 지운다. 시나리오가 쓰고 있어도 막지 않고, 게시할 때 알려 준다
     deleted = await client.delete(monster_url, headers=me)
 
     assert deleted.status_code == status.HTTP_204_NO_CONTENT

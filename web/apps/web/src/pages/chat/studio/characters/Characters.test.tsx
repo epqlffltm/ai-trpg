@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REFRESH_PATH } from '../../../../api/refresh';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../../../test/fakeFetch';
 import { renderApp } from '../../../../test/renderApp';
+import { saveButton } from '../../../../test/workspace';
 
 const CHARACTERS = '/api/v1/asset/characters';
 const ID = '00000000-0000-4000-8000-0000000000e1';
@@ -140,7 +141,7 @@ describe('캐릭터 만들기', () => {
     // 장르는 하나를 고른다. 남성향·여성향은 장르에 없다(태그)
     expect(within(form).queryByRole('option', { name: '남성향' })).not.toBeInTheDocument();
     await userEvent.selectOptions(within(form).getByLabelText('장르'), '무협');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
@@ -161,12 +162,12 @@ describe('캐릭터 만들기', () => {
 
     const form = await screen.findByRole('form', { name: '시작 상황' });
     await userEvent.click(within(form).getByRole('button', { name: '시작 상황 더하기' }));
-    expect(within(form).getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.type(within(form).getByLabelText('시작 상황 1의 제목'), '비 오는 밤');
     await userEvent.type(within(form).getByLabelText('시작 상황 1의 상황'), '문을 두드리는 소리가 난다.');
     await userEvent.clear(within(form).getByLabelText('시작 상황 1의 시각(시, 0~23)'));
     await userEvent.type(within(form).getByLabelText('시작 상황 1의 시각(시, 0~23)'), '21');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await screen.findByText('지금 게시할 수 있습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
@@ -204,7 +205,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.clear(within(form).getByLabelText('길 1의 시간(분)'));
     await userEvent.type(within(form).getByLabelText('길 1의 시간(분)'), '15');
     await userEvent.selectOptions(within(form).getByLabelText('처음 있는 장소'), '집');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as {
@@ -255,7 +256,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.selectOptions(within(form).getByLabelText('시작 소지품 1의 물건'), '우산');
     await userEvent.clear(within(form).getByLabelText('시작 소지품 1의 수'));
     await userEvent.type(within(form).getByLabelText('시작 소지품 1의 수'), '2');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as { items: Record<string, unknown>[]; start_items: unknown[] };
@@ -279,7 +280,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByRole('button', { name: '규칙 더하기' }));
     await userEvent.selectOptions(within(form).getByLabelText('규칙 1의 대상'), '꽃');
     await userEvent.click(within(form).getByLabelText('처음 한 번만'));
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as { affection: { rules: { id: string }[] } };
@@ -313,7 +314,7 @@ describe('캐릭터 만들기', () => {
     expect(within(form).getByLabelText('규칙 1의 대상')).toHaveValue('');
     expect(within(form).getByRole('option', { name: '바다' })).toBeInTheDocument();
     await userEvent.click(within(form).getByLabelText('호감도를 쓴다'));
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({ affection: null });
@@ -342,7 +343,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByText('집'));
     await userEvent.upload(within(form).getByLabelText('집의 밤 배경'), file);
     await within(form).findByRole('img', { name: '집의 밤 배경' });
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
@@ -379,14 +380,14 @@ describe('캐릭터 만들기', () => {
 
     const form = await screen.findByRole('form', { name: '캐릭터 그림' });
     await userEvent.click(within(form).getByRole('button', { name: '캐릭터 그림 더하기' }));
-    expect(within(form).getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.upload(within(form).getByLabelText('캐릭터 그림 1'), new File(['png'], 'stand.png', { type: 'image/png' }));
     expect(await within(form).findByRole('img', { name: '캐릭터 그림 1' })).toHaveClass('image-picker__preview--checkered');
     await userEvent.type(within(form).getByLabelText('캐릭터 그림 1의 표정(선택)'), '웃음');
     // 차림은 옷만 고른다(꽃은 물건이라 나오지 않는다)
     expect(within(form).queryByRole('option', { name: '꽃' })).not.toBeInTheDocument();
     await userEvent.selectOptions(within(form).getByLabelText('캐릭터 그림 1의 차림'), '외투');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
@@ -409,10 +410,10 @@ describe('캐릭터 만들기', () => {
     expect(within(form).getByLabelText('이벤트 씬 1의 대상')).toHaveValue('p1');
     await userEvent.selectOptions(within(form).getByLabelText('이벤트 씬 1의 조건'), 'affection_stage');
     expect(within(form).getByLabelText('이벤트 씬 1의 대상')).toHaveValue('');
-    expect(within(form).getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.selectOptions(within(form).getByLabelText('이벤트 씬 1의 대상'), '연인');
     await userEvent.click(within(form).getByLabelText('해금 대상'));
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
@@ -447,7 +448,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.selectOptions(within(form).getByLabelText('붙일 로어북'), '바다');
     await userEvent.click(within(form).getByRole('button', { name: '붙이기' }));
     await userEvent.click(within(form).getByRole('button', { name: '바다을(를) 앞으로' }));
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({ lorebooks: [sea.id, city.id] });
@@ -465,7 +466,7 @@ describe('캐릭터 만들기', () => {
     const form = await screen.findByRole('form', { name: '로어북' });
     await userEvent.selectOptions(await within(form).findByLabelText('붙일 로어북'), '바다');
     await userEvent.click(within(form).getByRole('button', { name: '붙이기' }));
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText(/붙일 수 없는 로어북이 있습니다/)).toBeInTheDocument();
   });

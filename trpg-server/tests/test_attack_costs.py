@@ -127,9 +127,14 @@ async def problems_with(client: AsyncClient, me: dict, holders: list[str]) -> li
     entries = f'{turns.LOREBOOKS_URL}/{lorebook["id"]}/entries'
     gate = await turns.post(client, entries, me, name='수로 입구', kind='place')
     lady = await turns.post(client, entries, me, name='비올레타', kind='person', keywords=['악역영애'])
-    bestiary = await turns.post(client, turns.BESTIARIES_URL, me, title='지하 수로의 것들')
+    monster_book = await turns.post(client, turns.MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
     rat = await turns.post(
-        client, f'{turns.BESTIARIES_URL}/{bestiary["id"]}/monsters', me, name='수로 쥐', kind='beast'
+        client,
+        f'{turns.MONSTER_BOOKS_URL}/{monster_book["id"]}/entries',
+        me,
+        name='수로 쥐',
+        kind='monster',
+        monster_kind='beast',
     )
     mana = {**MANA, 'holders': holders}
     rulebook = await turns.post(client, turns.RULEBOOKS_URL, me, title='룰북', template='srd5', resources=[mana])
@@ -140,8 +145,7 @@ async def problems_with(client: AsyncClient, me: dict, holders: list[str]) -> li
         me,
         title='지하 수로',
         rulebook_id=rulebook['id'],
-        lorebook_ids=[lorebook['id']],
-        bestiary_ids=[bestiary['id']],
+        lorebook_ids=[lorebook['id'], monster_book['id']],
         openings=['물 떨어지는 소리가 난다. 악역영애가 웃는다.'],
         default_sheet=SHEET,
         npc_sheets=[{'entry_id': lady['id'], 'sheet': SHEET, 'attacks': [swipe]}],

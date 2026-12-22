@@ -52,7 +52,7 @@ export function ItemsTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={hasItemsHints(hints)}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">대화에서 쓰거나 건넬 수 있는 물건입니다. 호감도의 규칙과 이벤트 씬이 이 물건을 가리킬 수 있습니다.</p>
       <ItemsSection draft={draft} hints={hints} update={update} />

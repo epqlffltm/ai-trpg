@@ -46,7 +46,7 @@ export function WorldProgressTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="진행" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasProgressHints(hints)} onSubmit={() => void submit()}>
+    <StudioForm label="진행" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasProgressHints(hints)} onSubmit={submit}>
       <SlotsSection draft={draft} hints={hints} update={update} />
       <SelectField label="시작 시간대" value={draft.startSlot} onChange={(event) => update((current) => ({ ...current, startSlot: event.target.value }))} hint="비우면 첫 시간대에서 시작합니다.">
         <option value="">첫 시간대</option>

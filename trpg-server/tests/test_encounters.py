@@ -34,7 +34,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
+MONSTER_BOOKS_URL = f'{API_PREFIX}/lorebooks'
 TABLES_URL = f'{API_PREFIX}/tables'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
@@ -62,17 +62,17 @@ async def world(client: AsyncClient, me: dict[str, str]) -> dict:
     """장소 둘(수로 입구, 깊은 수로)과 인물 하나가 든 로어북, 몬스터 셋(쥐, 해골, 시트를 주지 않을 골렘)이 든 도감."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, entries, me, name='수로 입구', kind='place'),
         'deep': await post(client, entries, me, name='깊은 수로', kind='place'),
         'keeper': await post(client, entries, me, name='수문지기', kind='person'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead'),
-        'golem': await post(client, monsters, me, name='돌 골렘', kind='construct'),
+        'rat': await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast'),
+        'skeleton': await post(client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead'),
+        'golem': await post(client, monsters, me, name='돌 골렘', kind='monster', monster_kind='construct'),
     }
 
 
@@ -83,8 +83,7 @@ def encounter(place: dict, monster: dict, count: int, surprise: str = 'none') ->
 def with_map(world: dict, **fields) -> dict:
     """맵(수로 입구에서 시작, 깊은 수로로 가는 길)과 쥐, 해골의 시트를 둔 시나리오의 칸들."""
     body = {
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'monster_sheets': [
             {'monster_id': world['rat']['id'], 'sheet': RAT_SHEET},
             {'monster_id': world['skeleton']['id'], 'sheet': SKELETON_SHEET},

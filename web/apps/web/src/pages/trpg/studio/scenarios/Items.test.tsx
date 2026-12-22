@@ -16,6 +16,7 @@ import { aidHints, aidLine, newAidDraft } from './itemAidsForm';
 import { effectHints, newEffectDraft, toggleCure } from './itemEffectsForm';
 import { itemRuleDraft, itemRuleHints, itemRuleLine, toItemRule } from './itemRuleForm';
 import { stacksHints } from './stacksForm';
+import { saveButton } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -109,9 +110,9 @@ describe('물건·돈 탭', () => {
     expect(row.getByRole('combobox', { name: '물건' })).toHaveValue(SWORD);
     await userEvent.click(row.getByRole('checkbox', { name: '주손' }));
     expect(row.getByText('이 물건은 2칸을 차지합니다. 착용할 칸을 그만큼 골라 주세요.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.click(row.getByRole('checkbox', { name: '보조손' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
     expect(patches(seen)[0]).toEqual({

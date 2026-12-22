@@ -60,7 +60,7 @@ export function AffectionTab({ character }: { character: AssetCharacterDetail })
       problem={saving.problem}
       saved={saving.saved}
       blocked={hasAffectionHints(hints)}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <Checkbox
         label="호감도를 쓴다"

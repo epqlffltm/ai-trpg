@@ -4,7 +4,7 @@
 몬스터의 타입. 엔진이 다르게 다룰 것만 나눈다.
 
 엔진의 규칙(app/engine/ruleset.py 의 타입마다의 면역, #886)이 이 타입을 가리켜야 해서 엔진에 둔다.
-도감(app/assets/bestiaries/models.py)은 여기서 가져다 쓴다.
+로어북의 몬스터 항목(app/assets/models.py 의 LoreEntry.monster_kind)이 여기서 가져다 쓴다.
 """
 
 import enum

@@ -87,7 +87,7 @@ function InfoForm({ lorebook }: { lorebook: AssetLorebookDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       actions={<DeleteLorebookButton lorebookId={lorebook.id} name={lorebook.name} />}
     >
       <TextField

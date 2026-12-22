@@ -55,7 +55,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
+MONSTER_BOOKS_URL = f'{API_PREFIX}/lorebooks'
 TABLES_URL = f'{API_PREFIX}/tables'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
@@ -98,11 +98,18 @@ async def make_parts(client: AsyncClient, me: dict, armor_rule: dict | None) -> 
     async def entry(name: str, kind: str = 'item') -> dict:
         return await post(client, url, me, name=name, keywords=[], content=f'{name}의 설정', kind=kind)
 
-    bestiary = await post(client, BESTIARIES_URL, me, title='수로의 것들')
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='수로의 것들')
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
-        'goblin': await post(client, f'{BESTIARIES_URL}/{bestiary["id"]}/monsters', me, name='고블린', kind='humanoid'),
+        'monster_book': monster_book,
+        'goblin': await post(
+            client,
+            f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries',
+            me,
+            name='고블린',
+            kind='monster',
+            monster_kind='humanoid',
+        ),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북', armor=armor_rule),
         'gate': await entry('수로 입구', 'place'),
         'bolter': await entry('볼터'),
@@ -144,8 +151,7 @@ async def start(
     body = {
         'title': '수로',
         'rulebook_id': parts['rulebook']['id'],
-        'lorebook_ids': [parts['lorebook']['id']],
-        'bestiary_ids': [parts['bestiary']['id']],
+        'lorebook_ids': [parts['lorebook']['id'], parts['monster_book']['id']],
         'openings': ['물 떨어지는 소리가 난다.'],
         'default_sheet': SHEET,
         'items': item_rules(parts),

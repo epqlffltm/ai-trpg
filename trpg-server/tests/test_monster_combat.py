@@ -27,9 +27,9 @@ from server_core.testing.tokens import SigningKey, make_access_claims, make_toke
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assets.bestiaries.models import MonsterKind
 from app.engine.action import CheckAction
 from app.engine.dice import ScriptedDice
+from app.engine.monster_kinds import MonsterKind
 from app.engine.templates import SRD5
 from app.main import API_PREFIX
 from app.tables.models import NpcStatus, TableMonster
@@ -42,7 +42,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
+MONSTER_BOOKS_URL = f'{API_PREFIX}/lorebooks'
 TABLES_URL = f'{API_PREFIX}/tables'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
@@ -111,10 +111,12 @@ async def start_table(client: AsyncClient, me: dict[str, str], *others: dict[str
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
     gate = await post(client, entries, me, name='수로 입구', kind='place')
     deep = await post(client, entries, me, name='깊은 수로', kind='place')
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
-    rat = await post(client, monsters, me, name='수로 쥐', kind='beast', content='개만 한 쥐')
-    skeleton = await post(client, monsters, me, name='해골 병사', kind='undead', content='녹슨 창을 든 해골')
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
+    rat = await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast', content='개만 한 쥐')
+    skeleton = await post(
+        client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead', content='녹슨 창을 든 해골'
+    )
     rulebook = await post(client, RULEBOOKS_URL, me, title='룰북')
     scenario = await post(
         client,
@@ -122,8 +124,7 @@ async def start_table(client: AsyncClient, me: dict[str, str], *others: dict[str
         me,
         title='지하 수로',
         rulebook_id=rulebook['id'],
-        lorebook_ids=[lorebook['id']],
-        bestiary_ids=[bestiary['id']],
+        lorebook_ids=[lorebook['id'], monster_book['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=SHEET,
         monster_sheets=[

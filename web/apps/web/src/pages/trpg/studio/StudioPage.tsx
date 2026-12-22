@@ -1,6 +1,6 @@
 // web/apps/web/src/pages/trpg/studio/StudioPage.tsx
 // 만들기(B9 제작 도구, /trpg/studio). 재료의 종류마다 목록으로 가는 길. 마이페이지(A5)의 "만들기"에서 온다.
-// 재료(룰북, 세계관, 로어북, 몬스터 모음)를 만들고, 시나리오에서 모아 게시한다. 시나리오가 목록의 맨 끝이다.
+// 재료(룰북, 세계관, 로어북)를 만들고, 시나리오에서 모아 게시한다. 시나리오가 목록의 맨 끝이다.
 
 import { Link } from 'react-router';
 import { kindText, STUDIO_KINDS, studioPath } from './studioKinds';

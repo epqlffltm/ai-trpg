@@ -43,7 +43,7 @@ export function SpritesTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">
         배경이 투명한 서 있는 그림입니다. 표정과 차림마다 하나씩 둡니다. 표정을 비우면 기본 표정, 차림을 비우면 처음 차림입니다. 사용자가 옷을 건네 상대가 입으면 그 차림의 그림을

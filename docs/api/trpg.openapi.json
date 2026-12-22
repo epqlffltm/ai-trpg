@@ -773,62 +773,6 @@
         "title": "BarSnapshot",
         "type": "object"
       },
-      "BestiaryCreate": {
-        "additionalProperties": false,
-        "description": "도감을 만들 때 받는 값. 공통 칸뿐이다. 몬스터는 만든 뒤에 하나씩 더한다.",
-        "properties": {
-          "description": {
-            "default": "",
-            "maxLength": 1000,
-            "title": "Description",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "BestiaryCreate",
-        "type": "object"
-      },
-      "BestiaryUpdate": {
-        "additionalProperties": false,
-        "description": "도감을 고칠 때 받는 값. 공통 칸뿐이다.",
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 1000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          }
-        },
-        "title": "BestiaryUpdate",
-        "type": "object"
-      },
       "BlowOut": {
         "description": "타격에 장비가 든 것(#276). 엔진이 정했다. 무기, 맞은 부위, 노렸는가, 그 부위의 방어다.\n\nmode 는 룰북의 방어 방식이다. ac 면 방어가 목표값(target)에 이미 더해졌고, reduce 면 피해에서 빠졌다\n(변화의 rolls 를 더한 값과 amount 의 차이). 방어 방식이 없는 규칙이면 None 이고 부위도 없다.",
         "properties": {
@@ -4395,7 +4339,7 @@
       },
       "DullKind": {
         "additionalProperties": false,
-        "description": "훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 도감의 kind)이 kind 이면 목표값이 amount 만큼 내려간다.",
+        "description": "훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 항목의 타입)이 kind 이면 목표값이 amount 만큼 내려간다.",
         "properties": {
           "amount": {
             "maximum": 1000.0,
@@ -4667,7 +4611,7 @@
       },
       "EntryCreate": {
         "additionalProperties": false,
-        "description": "항목을 만들 때 받는 값. 이름만 필수다. 종류를 적지 않으면 기타다.\n\ntrue_names 는 인물을 지목할 때 맞다고 받는 이름들이다. 비우면 항목의 이름 하나다. 인물 항목에만 뜻이 있다.",
+        "description": "항목을 만들 때 받는 값. 이름만 필수다. 종류를 적지 않으면 기타다.\n\ntrue_names 는 인물을 지목할 때 맞다고 받는 이름들이다. 비우면 항목의 이름 하나다. 인물 항목에만 뜻이 있다.\nmonster_kind 와 unique 는 몬스터 항목만 받는다. 몬스터 항목의 타입을 적지 않으면 기타다.",
         "properties": {
           "content": {
             "default": "",
@@ -4690,6 +4634,16 @@
             "$ref": "#/components/schemas/LoreKind",
             "default": "other"
           },
+          "monster_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonsterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -4706,6 +4660,11 @@
             "maxItems": 5,
             "title": "True Names",
             "type": "array"
+          },
+          "unique": {
+            "default": false,
+            "title": "Unique",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4751,6 +4710,16 @@
           "kind": {
             "$ref": "#/components/schemas/LoreKind"
           },
+          "monster_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonsterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -4761,6 +4730,11 @@
             },
             "title": "True Names",
             "type": "array"
+          },
+          "unique": {
+            "default": false,
+            "title": "Unique",
+            "type": "boolean"
           },
           "updated_at": {
             "format": "date-time",
@@ -4889,7 +4863,7 @@
       },
       "EntryUpdate": {
         "additionalProperties": false,
-        "description": "항목을 고칠 때 받는 값. 보낸 칸만 바꾼다.\n\nNone 은 \"보내지 않았다\"는 뜻이다. 키워드를 전부 없애려면 빈 목록을 보낸다.",
+        "description": "항목을 고칠 때 받는 값. 보낸 칸만 바꾼다.\n\nNone 은 \"보내지 않았다\"는 뜻이다. 키워드를 전부 없애려면 빈 목록을 보낸다.\n고친 뒤 몬스터가 아닌 항목이면 타입과 네임드는 서버가 비운다(lorebooks/service.py 의 settle_monster_fields).",
         "properties": {
           "content": {
             "anyOf": [
@@ -4930,6 +4904,16 @@
               }
             ]
           },
+          "monster_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonsterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "anyOf": [
               {
@@ -4959,6 +4943,17 @@
               }
             ],
             "title": "True Names"
+          },
+          "unique": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique"
           }
         },
         "title": "EntryUpdate",
@@ -8732,7 +8727,7 @@
         "type": "object"
       },
       "LoreKind": {
-        "description": "로어북 항목의 종류. 시스템이 다르게 다루는 것만 나눈다. 더 촘촘한 분류는 나중에 자유 태그로 받는다.\n\n종류마다 하는 일(app/lore/retrieval.py, app/rounds/prompt.py):\n  - 인물: 이름이 장면에 아직 안 나왔으면 장면의 호칭으로 이름표를 바꾸고 진짜 이름을 뺀다\n  - 전설: 사실로 단정하지 않고 흘릴 수 있는 이야기로 다룬다\n  - 사건: 준비된 사건의 글이다. 장면에서 먼저 일으키거나 결말을 정하지 않는다.\n          사건 하나가 퀘스트 하나다. 시작 상태와 보상은 시나리오의 퀘스트 규칙(Scenario.quests),\n          진행(상태)은 테이블(엔진, DB)이 맡는다\n장소는 맵의 장소다. 어디와 어디가 이어지는지는 시나리오의 길(Scenario.routes)이 정한다.\n물건, 세력, 종족은 지금은 표시만 한다(물건은 시나리오의 아이템 규칙이 엔진에 잇는다).",
+        "description": "로어북 항목의 종류. 시스템이 다르게 다루는 것만 나눈다. 더 촘촘한 분류는 나중에 자유 태그로 받는다.\n\n종류마다 하는 일(app/lore/retrieval.py, app/rounds/prompt.py):\n  - 인물: 이름이 장면에 아직 안 나왔으면 장면의 호칭으로 이름표를 바꾸고 진짜 이름을 뺀다\n  - 전설: 사실로 단정하지 않고 흘릴 수 있는 이야기로 다룬다\n  - 사건: 준비된 사건의 글이다. 장면에서 먼저 일으키거나 결말을 정하지 않는다.\n          사건 하나가 퀘스트 하나다. 시작 상태와 보상은 시나리오의 퀘스트 규칙(Scenario.quests),\n          진행(상태)은 테이블(엔진, DB)이 맡는다\n  - 몬스터: 한 종류의 몬스터다(F9, 몬스터 도감을 로어북에 합쳤다). 타입(monster_kind)과 네임드인지(unique)를\n          더 갖는다. 숫자(시트)는 시나리오의 몬스터 시트가 정한다. 글은 다른 항목처럼 검색에도 쓴다\n장소는 맵의 장소다. 어디와 어디가 이어지는지는 시나리오의 길(Scenario.routes)이 정한다.\n물건, 세력, 종족은 지금은 표시만 한다(물건은 시나리오의 아이템 규칙이 엔진에 잇는다).",
         "enum": [
           "person",
           "place",
@@ -8741,6 +8736,7 @@
           "species",
           "legend",
           "event",
+          "monster",
           "other"
         ],
         "title": "LoreKind",
@@ -9566,120 +9562,6 @@
         "title": "MonsterAttack",
         "type": "object"
       },
-      "MonsterCopyResult": {
-        "description": "도감으로 복사한 결과. skipped 는 이미 복사해 두어 건너뛴 줄의 id 다.",
-        "properties": {
-          "created": {
-            "items": {
-              "$ref": "#/components/schemas/MonsterDetail"
-            },
-            "title": "Created",
-            "type": "array"
-          },
-          "skipped": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Skipped",
-            "type": "array"
-          }
-        },
-        "required": [
-          "created",
-          "skipped"
-        ],
-        "title": "MonsterCopyResult",
-        "type": "object"
-      },
-      "MonsterCreate": {
-        "additionalProperties": false,
-        "description": "몬스터를 만들 때 받는 값. 이름만 필수다. 타입을 적지 않으면 기타다.",
-        "properties": {
-          "content": {
-            "default": "",
-            "maxLength": 500,
-            "title": "Content",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/MonsterKind",
-            "default": "other"
-          },
-          "name": {
-            "maxLength": 50,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "unique": {
-            "default": false,
-            "title": "Unique",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "MonsterCreate",
-        "type": "object"
-      },
-      "MonsterDetail": {
-        "description": "몬스터 하나의 값.",
-        "properties": {
-          "content": {
-            "title": "Content",
-            "type": "string"
-          },
-          "copied_from": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CopiedFrom"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/MonsterKind"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "unique": {
-            "title": "Unique",
-            "type": "boolean"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "content",
-          "kind",
-          "unique",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "MonsterDetail",
-        "type": "object"
-      },
       "MonsterEffectOut": {
         "description": "판정의 결과로 몬스터 한 마리의 상태가 바뀐 것. 엔진이 정한 것이다. 피해뿐이다.\n\nNPC 와 같이 HP 의 숫자는 싣지 않는다. 주사위의 눈과 양, 바뀐 생사는 보인다.",
         "properties": {
@@ -9765,7 +9647,7 @@
       },
       "MonsterSheet-Input": {
         "additionalProperties": false,
-        "description": "몬스터 시트 하나. 붙인 도감의 몬스터 하나(monster_id)에 숫자를 준다.\n\n시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.\n가리키는 몬스터가 붙인 도감에 있는지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.",
+        "description": "몬스터 시트 하나. 붙인 로어북의 몬스터 항목 하나(monster_id)에 숫자를 준다.\n\n시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.\n가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.",
         "properties": {
           "attacks": {
             "default": [],
@@ -9928,7 +9810,7 @@
       },
       "MonsterSheet-Output": {
         "additionalProperties": false,
-        "description": "몬스터 시트 하나. 붙인 도감의 몬스터 하나(monster_id)에 숫자를 준다.\n\n시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.\n가리키는 몬스터가 붙인 도감에 있는지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.",
+        "description": "몬스터 시트 하나. 붙인 로어북의 몬스터 항목 하나(monster_id)에 숫자를 준다.\n\n시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.\n가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.",
         "properties": {
           "attacks": {
             "default": [],
@@ -10114,7 +9996,7 @@
         "type": "object"
       },
       "MonsterSnapshot": {
-        "description": "몬스터 하나. 도감의 몬스터(글과 타입)와 시나리오의 몬스터 시트(숫자)를 합친 것이다.\n\n한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 도감에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.",
+        "description": "몬스터 하나. 로어북의 몬스터 항목(글과 타입)과 시나리오의 몬스터 시트(숫자)를 합친 것이다.\n\n한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 로어북에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.",
         "properties": {
           "attacks": {
             "default": [],
@@ -10274,60 +10156,6 @@
           "sheet"
         ],
         "title": "MonsterSnapshot",
-        "type": "object"
-      },
-      "MonsterUpdate": {
-        "additionalProperties": false,
-        "description": "몬스터를 고칠 때 받는 값. 보낸 칸만 바꾼다.\n\nNone 은 \"보내지 않았다\"는 뜻이다. 내용을 비우려면 빈 문자열을 보낸다.",
-        "properties": {
-          "content": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Content"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MonsterKind"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "anyOf": [
-              {
-                "maxLength": 50,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "unique": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unique"
-          }
-        },
-        "title": "MonsterUpdate",
         "type": "object"
       },
       "MoveAction": {
@@ -13761,7 +13589,7 @@
       },
       "QuestCondition-Input": {
         "additionalProperties": false,
-        "description": "퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).\n\nreach_place 는 장소 항목, defeat_monster 는 붙인 도감의 몬스터(시트를 적은 것),\nhold_item 과 lose_item 은 물건 항목,\ndefeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.\ncampaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.\nchapter_at_least(#481)는 target 대신 chapter 에 장의 id 를 적는다. 지금 장이 그 장이거나 그 뒤면 채워진다.\n적지 않은 칸(target, chapter 중 하나)은 꺼낼 때 빠진다(그 전의 모양 그대로).\ncount 는 defeat_monster, hold_item, lose_item 만 쓴다. 나머지는 1 로 둔다.\nconsume 은 hold_item 에만 쓴다. 참이면 이룰 때 그 물건을 count 개 일행의 소지품에서 가져간다(배달).\n일행이 고르게 나눠 낸다(app/rounds/quest_handover.py). 이루는 조건(conditions)에만 적는다.\n가리키는 것이 있는지, 맞는 종류인지, 이룰 수 있는지는 게시할 때 본다.",
+        "description": "퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).\n\nreach_place 는 장소 항목, defeat_monster 는 붙인 로어북의 몬스터 항목(시트를 적은 것),\nhold_item 과 lose_item 은 물건 항목,\ndefeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.\ncampaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.\nchapter_at_least(#481)는 target 대신 chapter 에 장의 id 를 적는다. 지금 장이 그 장이거나 그 뒤면 채워진다.\n적지 않은 칸(target, chapter 중 하나)은 꺼낼 때 빠진다(그 전의 모양 그대로).\ncount 는 defeat_monster, hold_item, lose_item 만 쓴다. 나머지는 1 로 둔다.\nconsume 은 hold_item 에만 쓴다. 참이면 이룰 때 그 물건을 count 개 일행의 소지품에서 가져간다(배달).\n일행이 고르게 나눠 낸다(app/rounds/quest_handover.py). 이루는 조건(conditions)에만 적는다.\n가리키는 것이 있는지, 맞는 종류인지, 이룰 수 있는지는 게시할 때 본다.",
         "properties": {
           "chapter": {
             "anyOf": [
@@ -13812,7 +13640,7 @@
       },
       "QuestCondition-Output": {
         "additionalProperties": false,
-        "description": "퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).\n\nreach_place 는 장소 항목, defeat_monster 는 붙인 도감의 몬스터(시트를 적은 것),\nhold_item 과 lose_item 은 물건 항목,\ndefeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.\ncampaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.\nchapter_at_least(#481)는 target 대신 chapter 에 장의 id 를 적는다. 지금 장이 그 장이거나 그 뒤면 채워진다.\n적지 않은 칸(target, chapter 중 하나)은 꺼낼 때 빠진다(그 전의 모양 그대로).\ncount 는 defeat_monster, hold_item, lose_item 만 쓴다. 나머지는 1 로 둔다.\nconsume 은 hold_item 에만 쓴다. 참이면 이룰 때 그 물건을 count 개 일행의 소지품에서 가져간다(배달).\n일행이 고르게 나눠 낸다(app/rounds/quest_handover.py). 이루는 조건(conditions)에만 적는다.\n가리키는 것이 있는지, 맞는 종류인지, 이룰 수 있는지는 게시할 때 본다.",
+        "description": "퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).\n\nreach_place 는 장소 항목, defeat_monster 는 붙인 로어북의 몬스터 항목(시트를 적은 것),\nhold_item 과 lose_item 은 물건 항목,\ndefeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.\ncampaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.\nchapter_at_least(#481)는 target 대신 chapter 에 장의 id 를 적는다. 지금 장이 그 장이거나 그 뒤면 채워진다.\n적지 않은 칸(target, chapter 중 하나)은 꺼낼 때 빠진다(그 전의 모양 그대로).\ncount 는 defeat_monster, hold_item, lose_item 만 쓴다. 나머지는 1 로 둔다.\nconsume 은 hold_item 에만 쓴다. 참이면 이룰 때 그 물건을 count 개 일행의 소지품에서 가져간다(배달).\n일행이 고르게 나눠 낸다(app/rounds/quest_handover.py). 이루는 조건(conditions)에만 적는다.\n가리키는 것이 있는지, 맞는 종류인지, 이룰 수 있는지는 게시할 때 본다.",
         "properties": {
           "chapter": {
             "anyOf": [
@@ -17669,16 +17497,6 @@
             "title": "Achievements",
             "type": "array"
           },
-          "bestiary_ids": {
-            "default": [],
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 10,
-            "title": "Bestiary Ids",
-            "type": "array"
-          },
           "chapters": {
             "default": [],
             "items": {
@@ -18026,14 +17844,6 @@
             "title": "Achievements",
             "type": "array"
           },
-          "bestiary_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Bestiary Ids",
-            "type": "array"
-          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/Chapter-Output"
@@ -18341,7 +18151,6 @@
           "rulebook_id",
           "world_id",
           "lorebook_ids",
-          "bestiary_ids",
           "openings",
           "recommended_players",
           "pregens",
@@ -18459,7 +18268,7 @@
       },
       "ScenarioUpdate": {
         "additionalProperties": false,
-        "description": "시나리오를 고칠 때 받는 값. 보낸 칸만 바꾼다.\n\nrulebook_id, world_id, default_sheet, default_npc_sheet, player_made_hp, start_place, currency 는\nnull 을 보내면 비운다.\n보내지 않으면 그대로 둔다.\nlorebook_ids, bestiary_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,\nquests, routes, landmarks, place_items, covers, traps, pictures, submaps, wanders, happenings, chapters,\nachievements, npc_places, character_modes 는\n보낸 목록으로 통째로 바꾼다.\ncharacter_modes 말고는 전부 없애려면 빈 목록을 보낸다. character_modes 는 비울 수 없다.\nrecommended_players 는 최소와 최대를 함께 보낸다. clock 은 셋을 함께 보낸다.",
+        "description": "시나리오를 고칠 때 받는 값. 보낸 칸만 바꾼다.\n\nrulebook_id, world_id, default_sheet, default_npc_sheet, player_made_hp, start_place, currency 는\nnull 을 보내면 비운다.\n보내지 않으면 그대로 둔다.\nlorebook_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,\nquests, routes, landmarks, place_items, covers, traps, pictures, submaps, wanders, happenings, chapters,\nachievements, npc_places, character_modes 는\n보낸 목록으로 통째로 바꾼다.\ncharacter_modes 말고는 전부 없애려면 빈 목록을 보낸다. character_modes 는 비울 수 없다.\nrecommended_players 는 최소와 최대를 함께 보낸다. clock 은 셋을 함께 보낸다.",
         "properties": {
           "achievements": {
             "anyOf": [
@@ -18475,22 +18284,6 @@
               }
             ],
             "title": "Achievements"
-          },
-          "bestiary_ids": {
-            "anyOf": [
-              {
-                "items": {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                "maxItems": 10,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bestiary Ids"
           },
           "chapters": {
             "anyOf": [
@@ -19004,7 +18797,7 @@
         "type": "object"
       },
       "SceneCastOut": {
-        "description": "가장 최근 라운드의 장면에 나온 인물들과 몬스터들. 인물은 판의 인물 순서, 몬스터는 판의 몬스터 순서와 번호 순서다.\n\n인물은 자리가 있으면 살아 있는 캐릭터가 서 있는 장소들의 인물, 없으면 장면에 이름이나 호칭이 나온 인물이다(#282).\n로어북의 내용은 싣지 않는다. 몬스터는 살아 있는 캐릭터가 서 있는 장소들의 마리다. 도감의 글은 싣지 않는다.",
+        "description": "가장 최근 라운드의 장면에 나온 인물들과 몬스터들. 인물은 판의 인물 순서, 몬스터는 판의 몬스터 순서와 번호 순서다.\n\n인물은 자리가 있으면 살아 있는 캐릭터가 서 있는 장소들의 인물, 없으면 장면에 이름이나 호칭이 나온 인물이다(#282).\n로어북의 내용은 싣지 않는다. 몬스터는 살아 있는 캐릭터가 서 있는 장소들의 마리다. 몬스터 항목의 글은 싣지 않는다.",
         "properties": {
           "monsters": {
             "default": [],
@@ -22611,7 +22404,7 @@
       },
       "WanderMonster-Input": {
         "additionalProperties": false,
-        "description": "무작위 조우 표의 한 줄(#283). 붙인 도감의 몬스터 하나(monster_id)가 count 마리 나온다.\n\nweight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.\nsurprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.\n몬스터가 시트를 적은 몬스터인지는 게시할 때 본다(조우와 같다).",
+        "description": "무작위 조우 표의 한 줄(#283). 붙인 로어북의 몬스터 항목 하나(monster_id)가 count 마리 나온다.\n\nweight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.\nsurprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.\n몬스터가 시트를 적은 몬스터인지는 게시할 때 본다(조우와 같다).",
         "properties": {
           "count": {
             "default": 1,
@@ -22645,7 +22438,7 @@
       },
       "WanderMonster-Output": {
         "additionalProperties": false,
-        "description": "무작위 조우 표의 한 줄(#283). 붙인 도감의 몬스터 하나(monster_id)가 count 마리 나온다.\n\nweight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.\nsurprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.\n몬스터가 시트를 적은 몬스터인지는 게시할 때 본다(조우와 같다).",
+        "description": "무작위 조우 표의 한 줄(#283). 붙인 로어북의 몬스터 항목 하나(monster_id)가 count 마리 나온다.\n\nweight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.\nsurprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.\n몬스터가 시트를 적은 몬스터인지는 게시할 때 본다(조우와 같다).",
         "properties": {
           "count": {
             "default": 1,
@@ -24438,557 +24231,6 @@
         "x-audience": "user"
       }
     },
-    "/api/v1/game/bestiaries": {
-      "get": {
-        "description": "자기 도감의 목록을 최근에 만든 것부터 돌려준다.",
-        "operationId": "list_bestiaries_api_v1_game_bestiaries_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssetPage"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Bestiaries",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      },
-      "post": {
-        "description": "도감을 만든다. 몬스터는 만든 뒤에 하나씩 더한다.",
-        "operationId": "create_bestiary_api_v1_game_bestiaries_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BestiaryCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssetSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Create Bestiary",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      }
-    },
-    "/api/v1/game/bestiaries/{bestiary_id}": {
-      "delete": {
-        "description": "자기 도감을 지운다.",
-        "operationId": "delete_bestiary_api_v1_game_bestiaries__bestiary_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Bestiary",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      },
-      "get": {
-        "description": "자기 도감 하나를 돌려준다. 몬스터는 싣지 않는다. 몬스터는 몬스터의 주소에서 읽는다.",
-        "operationId": "read_bestiary_api_v1_game_bestiaries__bestiary_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssetSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Read Bestiary",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      },
-      "patch": {
-        "description": "자기 도감을 고친다. 보낸 칸만 바뀐다.",
-        "operationId": "update_bestiary_api_v1_game_bestiaries__bestiary_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BestiaryUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AssetSummary"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Update Bestiary",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      }
-    },
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters": {
-      "get": {
-        "description": "자기 도감의 몬스터를 만든 순서대로 전부 돌려준다.",
-        "operationId": "list_monsters_api_v1_game_bestiaries__bestiary_id__monsters_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MonsterDetail"
-                  },
-                  "title": "Response List Monsters Api V1 Game Bestiaries  Bestiary Id  Monsters Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Monsters",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      },
-      "post": {
-        "description": "자기 도감에 몬스터를 더한다.",
-        "operationId": "add_monster_api_v1_game_bestiaries__bestiary_id__monsters_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MonsterCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MonsterDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Add Monster",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      }
-    },
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters/copies": {
-      "post": {
-        "description": "고른 참고 자료(몬스터)를 자기 도감의 몬스터로 복사한다. 원본의 생물 분류를 도감의 타입으로 바꾼다.\n\n몬스터가 아닌 줄이 있으면 422(not_a_monster)다. 건너뛰기와 상한, not_copyable 은 로어북과 같다.",
-        "operationId": "copy_to_bestiary_api_v1_game_bestiaries__bestiary_id__monsters_copies_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReferenceCopy"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MonsterCopyResult"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Copy To Bestiary",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      }
-    },
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters/{monster_id}": {
-      "delete": {
-        "description": "자기 도감의 몬스터를 지운다.",
-        "operationId": "delete_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "monster_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Monster Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Monster",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      },
-      "patch": {
-        "description": "자기 도감의 몬스터를 고친다. 보낸 칸만 바뀐다.",
-        "operationId": "update_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bestiary_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Bestiary Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "monster_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Monster Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MonsterUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MonsterDetail"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InputError"
-                }
-              }
-            },
-            "description": "입력이 틀렸다"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Update Monster",
-        "tags": [
-          "bestiaries"
-        ],
-        "x-audience": "user"
-      }
-    },
     "/api/v1/game/campaign-runs": {
       "get": {
         "description": "내 플레이. 내가 열었거나, 그 플레이의 테이블에 앉아 있거나, 넘긴 것이 있는 것. 최근에 시작한 것부터.",
@@ -26752,7 +25994,7 @@
     },
     "/api/v1/game/lorebooks/{lorebook_id}/entries/copies": {
       "post": {
-        "description": "고른 참고 자료를 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 종족 항목이다.\n\n이미 복사해 둔 줄은 건너뛴다(skipped). 다 넣으면 상한을 넘으면 하나도 넣지 않고 409 다.\n없는 줄이 있으면 404(reference_not_found), 복사할 수 없는 자료의 줄이 있으면 422(not_copyable)다.",
+        "description": "고른 참고 자료를 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 몬스터 항목이다(타입은 원본의 생물 분류).\n\n이미 복사해 둔 줄은 건너뛴다(skipped). 다 넣으면 상한을 넘으면 하나도 넣지 않고 409 다.\n없는 줄이 있으면 404(reference_not_found), 복사할 수 없는 자료의 줄이 있으면 422(not_copyable)다.",
         "operationId": "copy_to_lorebook_api_v1_game_lorebooks__lorebook_id__entries_copies_post",
         "parameters": [
           {
@@ -28349,7 +27591,7 @@
     },
     "/api/v1/game/scenarios/{scenario_id}/monsters/{monster_id}/sheet-proposal": {
       "get": {
-        "description": "참고 자료(SRD)에서 복사한 몬스터에 시나리오의 룰북으로 시트를 제안한다. 저장하지 않는다.\n\nsheet 는 시나리오의 monster_sheets 에 그대로 넣을 수 있다. notes 는 원본과 다르게 옮긴 것들이다.\n몬스터는 시나리오에 붙인 도감의 것이어야 한다(아니면 404). 룰북이 없으면 409(no_rulebook),\n복사한 몬스터가 아니면 422(not_copied), 룰북의 능력치가 SRD 와 다르면 422(rules_not_srd)다.",
+        "description": "참고 자료(SRD)에서 복사한 몬스터에 시나리오의 룰북으로 시트를 제안한다. 저장하지 않는다.\n\nsheet 는 시나리오의 monster_sheets 에 그대로 넣을 수 있다. notes 는 원본과 다르게 옮긴 것들이다.\n몬스터는 시나리오에 붙인 로어북의 몬스터 항목이어야 한다(아니면 404). 룰북이 없으면 409(no_rulebook),\n복사한 몬스터가 아니면 422(not_copied), 룰북의 능력치가 SRD 와 다르면 422(rules_not_srd)다.",
         "operationId": "propose_monster_sheet_api_v1_game_scenarios__scenario_id__monsters__monster_id__sheet_proposal_get",
         "parameters": [
           {

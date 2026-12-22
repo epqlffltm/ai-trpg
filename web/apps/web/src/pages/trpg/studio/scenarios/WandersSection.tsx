@@ -32,6 +32,7 @@ import {
   type WanderDraft,
   type WanderMonsterDraft,
 } from './wandersForm';
+import { LongHint } from '../../../../components/LongHint';
 
 type Props = {
   scenario: ScenarioDetail;
@@ -53,9 +54,7 @@ export function WandersSection({ scenario, places, placeName, monsterName }: Pro
           ({tables.length} / {MAX_WANDERS})
         </span>
       </h2>
-      <p className="hint">
-        걸리는 시간이 있는 길을 와서 닿은 장소나 길게 쉰 장소에서 엔진이 한 번 굴립니다. 확률만큼 조우가 나고, 몬스터 줄 하나를 몫대로 뽑습니다. 쉬는 중이면 몬스터가 기습합니다. 장소를 비운 기본 표는 표가 없는 장소에서 씁니다. 창에서 저장하면 바로 저장됩니다.
-      </p>
+      <LongHint lead="걸리는 시간이 있는 길을 와서 닿은 장소나 길게 쉰 장소에서 엔진이 한 번 굴립니다.">확률만큼 조우가 나고, 몬스터 줄 하나를 몫대로 뽑습니다. 쉬는 중이면 몬스터가 기습합니다. 장소를 비운 기본 표는 표가 없는 장소에서 씁니다. 창에서 저장하면 바로 저장됩니다.</LongHint>
       {!scenario.start_place ? <p className="hint">무작위 조우는 맵이 있어야 합니다. 지도 탭에서 시작 장소를 정하세요.</p> : null}
       <p>
         <Button variant="secondary" disabled={tables.length >= MAX_WANDERS} onClick={() => setEditing('new')}>

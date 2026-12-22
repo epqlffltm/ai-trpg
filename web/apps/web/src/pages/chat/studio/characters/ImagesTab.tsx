@@ -35,7 +35,7 @@ export function ImagesTab({ character }: { character: AssetCharacterDetail }) {
   }
 
   return (
-    <CharacterForm label="그림" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={() => void submit()}>
+    <CharacterForm label="그림" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={submit}>
       <p className="hint">PNG, JPEG, WebP 그림을 10MB 까지 올립니다. 올리면 서버가 다시 저장해 사진의 위치 정보 같은 것이 지워집니다. 저장해야 붙습니다.</p>
       <ImagePicker
         label="대표 그림"

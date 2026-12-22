@@ -78,7 +78,6 @@ def to_detail(scenario: Scenario, found: ModelStatus | None) -> ScenarioDetail:
             'rulebook_id': scenario.rulebook_id,
             'world_id': scenario.world_id,
             'lorebook_ids': scenario.lorebook_ids,
-            'bestiary_ids': scenario.bestiary_ids,
             'openings': scenario.openings,
             'recommended_players': scenario.recommended_players,
             'pregens': scenario.pregens,

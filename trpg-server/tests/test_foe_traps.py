@@ -33,9 +33,9 @@ from app.rounds.narration_request import to_monster_turn
 from app.rounds.narrator import MonsterTurnNote
 from tests.sheets import SHEET, make_sheet
 from tests.test_monster_turns import (
-    BESTIARIES_URL,
     LOREBOOKS_URL,
     ME,
+    MONSTER_BOOKS_URL,
     RULEBOOKS_URL,
     SCENARIOS_URL,
     TABLES_URL,
@@ -76,15 +76,22 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
     """수로 입구와 올가미와 동전, 악역영애가 든 로어북. 수로 쥐가 든 도감. 룰북."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     url = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, url, me, name='수로 입구', kind='place'),
         'snare': await post(client, url, me, name='올가미', kind='item'),
         'coin': await post(client, url, me, name='동전', kind='item'),
         'lady': await post(client, url, me, name='악역영애', kind='person'),
-        'rat': await post(client, f'{BESTIARIES_URL}/{bestiary["id"]}/monsters', me, name='수로 쥐', kind='beast'),
+        'rat': await post(
+            client,
+            f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries',
+            me,
+            name='수로 쥐',
+            kind='monster',
+            monster_kind='beast',
+        ),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
     }
 
@@ -93,8 +100,7 @@ def base(world: dict, traps: list[dict]) -> dict:
     return {
         'title': '지하 수로',
         'rulebook_id': world['rulebook']['id'],
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'openings': ['물 떨어지는 소리가 난다.'],
         'default_sheet': SHEET,
         'default_npc_sheet': SHEET,

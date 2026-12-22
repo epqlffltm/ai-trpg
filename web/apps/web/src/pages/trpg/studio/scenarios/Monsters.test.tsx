@@ -18,7 +18,7 @@ const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
 const RULEBOOK = '00000000-0000-4000-8000-0000000000d2';
 const LOREBOOK = '00000000-0000-4000-8000-0000000000d3';
-const BESTIARY = '00000000-0000-4000-8000-0000000000d4';
+const MONSTER_BOOK = '00000000-0000-4000-8000-0000000000d4';
 const SCENARIO = `${GAME}/scenarios/${ID}`;
 const CRYPT = '00000000-0000-4000-8000-00000000c003';
 const HALL = '00000000-0000-4000-8000-00000000c004';
@@ -47,14 +47,13 @@ function entry(id: string, name: string, kind: string) {
 }
 
 function monster(id: string, name: string, unique = false) {
-  return { id, name, kind: 'undead', content: '', unique, created_at: '', updated_at: '' };
+  return { id, name, kind: 'monster', monster_kind: 'undead', keywords: [], content: '', true_names: [], unique, created_at: '', updated_at: '' };
 }
 
 function signedIn(start: Record<string, unknown> = {}) {
   let current = scenarioDetail({
     rulebook_id: RULEBOOK,
-    lorebook_ids: [LOREBOOK],
-    bestiary_ids: [BESTIARY],
+    lorebook_ids: [LOREBOOK, MONSTER_BOOK],
     start_place: CRYPT,
     landmarks: [HALL],
     monster_sheets: [GHOUL_SHEET, LICH_SHEET],
@@ -67,7 +66,7 @@ function signedIn(start: Record<string, unknown> = {}) {
     'GET /api/v1/billing/wallet': () => json(200, { paid: '0', free: '0', total: '0', next_expiry: null }),
     [`GET ${GAME}/rulebooks/${RULEBOOK}`]: () => json(200, { id: RULEBOOK, title: '규칙', description: '', gm_guide: '', rules: RULES }),
     [`GET ${GAME}/lorebooks/${LOREBOOK}/entries`]: () => json(200, [entry(CRYPT, '지하 묘지', 'place'), entry(HALL, '회랑', 'place'), entry(CLAW, '뼈 갈퀴', 'item')]),
-    [`GET ${GAME}/bestiaries/${BESTIARY}/monsters`]: () => json(200, [monster(GHOUL, '구울'), monster(LICH, '리치', true), monster(RAT, '시궁쥐')]),
+    [`GET ${GAME}/lorebooks/${MONSTER_BOOK}/entries`]: () => json(200, [monster(GHOUL, '구울'), monster(LICH, '리치', true), monster(RAT, '시궁쥐')]),
     [`GET ${SCENARIO}`]: () => json(200, current),
     [`GET ${SCENARIO}/publish-check`]: () => json(200, { ready: true, problems: [] }),
     [`PATCH ${SCENARIO}`]: (request) => {

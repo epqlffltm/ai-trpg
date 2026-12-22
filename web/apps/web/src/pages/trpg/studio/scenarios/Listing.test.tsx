@@ -14,6 +14,7 @@ import { scenarioDetail } from '../../../../test/scenarioFixtures';
 import { ME } from '../../../../test/tableFixtures';
 import { listingHints, toListingBody } from './listingForm';
 import { describeListingProblem, describePublicationProblem } from './listingProblem';
+import { saveButton } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -93,10 +94,10 @@ describe('소개 탭', () => {
     expect(form.queryByRole('option', { name: '남성향' })).not.toBeInTheDocument();
     await userEvent.type(form.getByRole('textbox', { name: '태그(선택, 쉼표로 나눔)' }), '수도원, 언데드, 수도원');
     expect(form.getByText('같은 태그가 두 번 있습니다.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.clear(form.getByRole('textbox', { name: '태그(선택, 쉼표로 나눔)' }));
     await userEvent.type(form.getByRole('textbox', { name: '태그(선택, 쉼표로 나눔)' }), '수도원, 언데드,');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
     expect(sent(seen, 'PATCH', LISTING)).toEqual([
@@ -115,11 +116,11 @@ describe('소개 탭', () => {
     await userEvent.click(cover.getByRole('button', { name: '그림 붙이기' }));
     const shelf = within(await cover.findByRole('region', { name: '표지 고르기' }));
     await userEvent.click(await shelf.findByRole('button', { name: '그림 1 고르기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
 
     await userEvent.click(cover.getByRole('button', { name: '떼기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(sent(seen, 'PATCH', LISTING)).toHaveLength(2));
     expect(sent(seen, 'PATCH', LISTING).map((body) => (body as { cover_image_id: string | null }).cover_image_id)).toEqual([COVER, null]);
@@ -132,7 +133,7 @@ describe('소개 탭', () => {
     const form = within(await (await panel('소개')).findByRole('form', { name: '소개' }));
     expect(form.queryByText(/링크 공개 주소/)).not.toBeInTheDocument();
     await userEvent.selectOptions(form.getByRole('combobox', { name: '공개 범위' }), '링크 공개');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
     expect((sent(seen, 'PATCH', LISTING)[0] as { unlisted: boolean }).unlisted).toBe(true);
@@ -148,7 +149,7 @@ describe('소개 탭', () => {
     expect(form.getByRole('combobox', { name: '장르' })).toHaveValue('horror');
     await userEvent.clear(form.getByRole('textbox', { name: '한줄소개' }));
     expect(form.getByText(/공개 중에는 비울 수 없습니다/)).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
   });
 
   it('아직 쓰지 않은 소개는 장르를 고르기 전까지 저장을 막는다(장르는 반드시 하나다)', async () => {
@@ -158,9 +159,9 @@ describe('소개 탭', () => {
     const form = within(await (await panel('소개')).findByRole('form', { name: '소개' }));
     await userEvent.type(form.getByRole('textbox', { name: '한줄소개' }), '비 내리는 밤');
     expect(form.getByText('장르를 골라 주세요. 장르는 반드시 하나입니다.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.selectOptions(form.getByRole('combobox', { name: '장르' }), '판타지');
-    expect(form.getByRole('button', { name: '저장' })).toBeEnabled();
+    expect(saveButton()).toBeEnabled();
   });
 });
 

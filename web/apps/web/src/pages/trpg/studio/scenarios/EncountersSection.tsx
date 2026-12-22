@@ -25,7 +25,7 @@ import {
   type EncounterDraft,
 } from './encountersForm';
 import { mapPlaces } from './placesForm';
-import type { MonsterChoice } from './useBestiaryMonsters';
+import type { MonsterChoice } from './useLoreMonsters';
 import type { EntryChoice } from './useLoreEntries';
 import { useScenarioSave } from './useScenarioSave';
 

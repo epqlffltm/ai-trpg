@@ -41,7 +41,7 @@ export function BasicsTab({ scenario }: { scenario: ScenarioDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       actions={<DeleteAssetButton kind="scenarios" assetId={scenario.id} title={scenario.title} />}
     >
       <ModelStatusNotice scenario={scenario} />

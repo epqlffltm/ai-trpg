@@ -85,8 +85,15 @@ async def start(client: AsyncClient, me: dict, extra: tuple[dict, ...] = (BLEEDI
     lorebook = await post(client, combat.LOREBOOKS_URL, me, title='지하 수로')
     entries = f'{combat.LOREBOOKS_URL}/{lorebook["id"]}/entries'
     gate = await post(client, entries, me, name='수로 입구', kind='place')
-    bestiary = await post(client, combat.BESTIARIES_URL, me, title='지하 수로의 것들')
-    rat = await post(client, f'{combat.BESTIARIES_URL}/{bestiary["id"]}/monsters', me, name='수로 쥐', kind='beast')
+    monster_book = await post(client, combat.MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    rat = await post(
+        client,
+        f'{combat.MONSTER_BOOKS_URL}/{monster_book["id"]}/entries',
+        me,
+        name='수로 쥐',
+        kind='monster',
+        monster_kind='beast',
+    )
     rulebook = await post(
         client,
         combat.RULEBOOKS_URL,
@@ -101,8 +108,7 @@ async def start(client: AsyncClient, me: dict, extra: tuple[dict, ...] = (BLEEDI
         me,
         title='지하 수로',
         rulebook_id=rulebook['id'],
-        lorebook_ids=[lorebook['id']],
-        bestiary_ids=[bestiary['id']],
+        lorebook_ids=[lorebook['id'], monster_book['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=combat.SHEET,
         monster_sheets=[{'monster_id': rat['id'], 'sheet': combat.RAT_SHEET}],

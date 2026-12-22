@@ -49,7 +49,7 @@ export function LorebooksTab({ character }: { character: AssetCharacterDetail })
       problem={saving.problem}
       saved={saving.saved}
       blocked={false}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">
         대화에서 키워드가 나오면 모델이 붙인 로어북의 항목을 읽습니다. 위의 로어북부터 읽습니다. 캐릭터를 게시할 때 로어북마다 마지막으로 게시한 판이

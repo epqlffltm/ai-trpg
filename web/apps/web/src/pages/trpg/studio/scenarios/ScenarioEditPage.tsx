@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/trpg/studio/scenarios/ScenarioEditPage.tsx
-// 시나리오 고치기(B9, /trpg/studio/scenarios/:scenarioId?tab=). 칸의 묶음마다 탭이 있고 탭마다 저장한다.
+// 시나리오 고치기(B9, /trpg/studio/scenarios/:scenarioId?tab=). 칸의 묶음마다 탭이 있고, 위의 저장 하나가 고친 탭만 차례로 저장한다(F6, WorkspaceSave).
 // 탭은 모두 그려 두고 고르지 않은 것을 숨긴다. 다른 탭에 갔다 와도 저장하지 않은 입력이 남는다.
 // 옆(좁은 화면에서는 위)에 게시 점검을 늘 둔다. 문제를 누르면 그 탭으로 간다.
 
@@ -28,6 +28,7 @@ import { PublishTab } from './PublishTab';
 import { QuestsTab } from './QuestsTab';
 import { scenarioQuery } from './scenarioQueries';
 import { SCENARIO_TABS, sectionLabel, tabOf, type ScenarioTab } from './scenarioTabs';
+import { WorkspaceSaveBar, WorkspaceSaveProvider } from '../../../../components/workspace/WorkspaceSave';
 
 export function ScenarioEditPage() {
   const { scenarioId = '' } = useParams();
@@ -50,8 +51,11 @@ function EditScenario({ scenario }: { scenario: ScenarioDetail }) {
   const goTo = (next: ScenarioTab) => setParams({ tab: next }, { replace: true });
 
   return (
-    <>
-      <h1>{scenario.title}</h1>
+    <WorkspaceSaveProvider>
+      <div className="workspace-head">
+        <h1>{scenario.title}</h1>
+        <WorkspaceSaveBar />
+      </div>
       {notice.notice ? <Notice>{notice.notice}</Notice> : null}
       <div className="scenario-editor">
         <CheckPanel scenarioId={scenario.id} goTo={goTo} />
@@ -71,7 +75,7 @@ function EditScenario({ scenario }: { scenario: ScenarioDetail }) {
           ))}
         </div>
       </div>
-    </>
+    </WorkspaceSaveProvider>
   );
 }
 

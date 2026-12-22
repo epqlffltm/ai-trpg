@@ -14,6 +14,7 @@ import { ME } from '../../../../test/tableFixtures';
 import { MAX_PICTURES, strayPictures, toPicturesBody, withoutTimes, withPicture, withTimePicture } from './picturesForm';
 import { problemLine } from './publishProblems';
 import { describeScenarioSaveProblem } from './scenarioProblem';
+import { saveButton } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -85,7 +86,7 @@ describe('시나리오의 그림 탭', () => {
     const fire = within(form.getByRole('group', { name: '종탑의 불의 그림' }));
     await userEvent.click(fire.getByRole('button', { name: '그림 붙이기' }));
     await userEvent.click(await fire.findByRole('button', { name: '그림 2 고르기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]?.pictures).toEqual([
@@ -106,7 +107,7 @@ describe('시나리오의 그림 탭', () => {
     expect(stray.getAllByRole('listitem')).toHaveLength(2);
     await userEvent.click(stray.getByRole('button', { name: '붙일 수 없는 그림 1 떼기' }));
     await userEvent.click(within(form.getByRole('group', { name: '늙은 문지기의 그림' })).getByRole('button', { name: '떼기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]?.pictures).toEqual([{ entry_id: SWORD, image_id: NEW, by_time: {} }]);
@@ -123,7 +124,7 @@ describe('시나리오의 그림 탭', () => {
     await userEvent.click(await dawn.findByRole('button', { name: '그림 2 고르기' }));
     // 인물과 사건에는 때마다의 칸이 없다
     expect(form.queryByText(/늙은 문지기의 때마다의 배경/)).toBeNull();
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]?.pictures).toEqual([{ entry_id: HALL, image_id: OLD, by_time: { dawn: NEW, night: OLD } }]);
@@ -134,7 +135,7 @@ describe('시나리오의 그림 탭', () => {
     const form = await openForm();
 
     await userEvent.click(await form.findByRole('button', { name: '늙은 문지기의 때마다의 그림 떼기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]?.pictures).toEqual([{ entry_id: GUARD, image_id: OLD, by_time: {} }]);

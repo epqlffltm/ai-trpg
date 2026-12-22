@@ -19,7 +19,6 @@ from typing import Protocol
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.assets.bestiaries.models import Monster, MonsterKind
 from app.assets.models import (
     DEFAULT_ROUND_MINUTES,
     DEFAULT_START_DAY,
@@ -52,6 +51,7 @@ from app.calendar.clock import TimeOfDay
 from app.engine.action import DoorDevice
 from app.engine.item_aids import ItemAid
 from app.engine.item_effects import AttackEffects, Effect, TrapEffects
+from app.engine.monster_kinds import MonsterKind
 from app.engine.ruleset import Resistances, Ruleset, SkillCost
 from app.engine.sheet import CharacterSheet, Sheet
 
@@ -649,9 +649,9 @@ class NaturalArmorSnapshot(BaseModel):
 
 class MonsterSnapshot(BaseModel):
     """
-    몬스터 하나. 도감의 몬스터(글과 타입)와 시나리오의 몬스터 시트(숫자)를 합친 것이다.
+    몬스터 하나. 로어북의 몬스터 항목(글과 타입)과 시나리오의 몬스터 시트(숫자)를 합친 것이다.
 
-    한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 도감에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.
+    한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 로어북에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.
     """
 
     id: uuid.UUID
@@ -1392,7 +1392,7 @@ def snapshot_entry(entry: LoreEntry) -> EntrySnapshot:
 
 
 def snapshot_monster(
-    monster: Monster,
+    monster: LoreEntry,
     sheet: Sheet,
     attacks: list[AttackSnapshot],
     equipment: list[CarriedItemSnapshot],
@@ -1418,7 +1418,7 @@ def snapshot_monster(
         id=monster.id,
         name=monster.name,
         content=monster.content,
-        kind=MonsterKind(monster.kind),
+        kind=MonsterKind(monster.monster_kind or MonsterKind.OTHER),
         sheet=sheet,
         attacks=attacks,
         unique=monster.unique,
@@ -1477,7 +1477,8 @@ def build_snapshot(
     """
     시나리오와 그것이 가리키는 자산들에서 판의 내용을 만든다.
 
-    몬스터는 이미 시트와 합친 것을 받는다. 어느 몬스터에 시트가 있는지는 게시하는 쪽이 도감과 견주어 고른다.
+    몬스터는 이미 시트와 합친 것을 받는다. 어느 몬스터에 시트가 있는지는 게시하는 쪽이
+    로어북의 몬스터 항목과 견주어 고른다.
     """
     # 시나리오의 칸은 DB 의 JSONB 와 글이다. 판의 모양으로 검증해 읽는다(생성자와 같은 검증이다)
     return Snapshot.model_validate(

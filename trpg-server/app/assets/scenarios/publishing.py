@@ -17,8 +17,6 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.assets import service as assets
-from app.assets.bestiaries import repository as monsters
-from app.assets.bestiaries.models import Bestiary, Monster
 from app.assets.lorebooks import repository as entries
 from app.assets.models import (
     CAMPAIGN_CONDITIONS,
@@ -265,7 +263,7 @@ class Problem(enum.StrEnum):
     ACHIEVEMENT_CONDITION_INVALID = 'achievement_condition_invalid'
     # 업적의 조건을 채울 수 없다. 퀘스트의 조건과 같은 까닭이다(quest_condition_impossible). 아무도 받지 못한다
     ACHIEVEMENT_CONDITION_IMPOSSIBLE = 'achievement_condition_impossible'
-    # 붙인 도감에 없는 몬스터를 가리키는 몬스터 시트가 있다. 몬스터를 지웠거나 도감을 뗐다
+    # 붙인 로어북의 몬스터 항목이 아닌 것을 가리키는 몬스터 시트가 있다. 항목을 지웠거나, 종류를 바꿨거나, 로어북을 뗐다
     MONSTER_SHEET_MISSING = 'monster_sheet_missing'
     # 룰북의 규칙에 맞지 않는 몬스터 시트가 있다
     MONSTER_SHEET_INVALID = 'monster_sheet_invalid'
@@ -320,10 +318,8 @@ class Parts:
 
     rulebook: Rulebook | None
     world: World | None
-    # 로어북과 그 항목들
+    # 로어북과 그 항목들. 몬스터도 로어북의 항목이다(F9)
     lorebooks: list[tuple[Lorebook, list[LoreEntry]]]
-    # 몬스터 도감과 그 몬스터들
-    bestiaries: list[tuple[Bestiary, list[Monster]]]
 
 
 async def load_parts(session: AsyncSession, owner_id: uuid.UUID, scenario: Scenario) -> Parts:
@@ -341,12 +337,7 @@ async def load_parts(session: AsyncSession, owner_id: uuid.UUID, scenario: Scena
         lorebook = await assets.get_owned(session, Lorebook, owner_id, lorebook_id)
         lorebooks.append((lorebook, await entries.list_entries(session, lorebook_id)))
 
-    bestiaries = []
-    for bestiary_id in scenario.bestiary_ids:
-        bestiary = await assets.get_owned(session, Bestiary, owner_id, bestiary_id)
-        bestiaries.append((bestiary, await monsters.list_monsters(session, bestiary_id)))
-
-    return Parts(rulebook=rulebook, world=world, lorebooks=lorebooks, bestiaries=bestiaries)
+    return Parts(rulebook=rulebook, world=world, lorebooks=lorebooks)
 
 
 def read_ruleset(rulebook: Rulebook | None) -> Ruleset | None:
@@ -503,9 +494,9 @@ def find_default_npc_sheet_problems(scenario: Scenario, parts: Parts, ruleset: R
     return []
 
 
-def bestiary_monsters(parts: Parts) -> dict[uuid.UUID, Monster]:
-    """붙인 도감의 몬스터 전부. 몬스터의 ID 로 찾는다."""
-    return {monster.id: monster for _, found in parts.bestiaries for monster in found}
+def lore_monsters(parts: Parts) -> dict[uuid.UUID, LoreEntry]:
+    """붙인 로어북의 몬스터 항목 전부. 항목의 ID 로 찾는다."""
+    return {entry_id: entry for entry_id, entry in lore_entries(parts).items() if entry.kind == LoreKind.MONSTER}
 
 
 def read_monster_sheets(scenario: Scenario) -> list[MonsterSheet]:
@@ -517,12 +508,12 @@ def find_monster_sheet_problems(scenario: Scenario, parts: Parts, ruleset: Rules
     """
     몬스터 시트에서 문제를 찾는다. 시트가 여럿 틀려도 같은 문제는 한 번만 적는다.
 
-    시트는 붙인 도감의 몬스터를 가리켜야 한다. 도감의 몬스터는 시나리오와 따로 지울 수 있다. 굳히기 전에 여기서 막는다.
+    시트는 붙인 로어북의 몬스터 항목을 가리켜야 한다. 항목은 시나리오와 따로 지울 수 있다. 굳히기 전에 여기서 막는다.
     시트가 없는 몬스터는 문제가 아니다. 이 시나리오가 쓰지 않는 몬스터다.
     룰북이 없으면 규칙에 맞는지는 볼 수 없다.
     """
     monster_sheets = read_monster_sheets(scenario)
-    known = bestiary_monsters(parts)
+    known = lore_monsters(parts)
     problems = []
     if any(monster_sheet.monster_id not in known for monster_sheet in monster_sheets):
         problems.append(Problem.MONSTER_SHEET_MISSING)
@@ -627,7 +618,7 @@ def find_unique_problems(scenario: Scenario, parts: Parts) -> list[Problem]:
 
     네임드 몹은 이름과 글이 그 한 마리의 것이라 둘이 있으면 누구인지 가를 수 없다.
     """
-    unique = {monster.id for monster in bestiary_monsters(parts).values() if monster.unique}
+    unique = {monster.id for monster in lore_monsters(parts).values() if monster.unique}
     lines = [encounter for encounter in read_encounters(scenario) if encounter.monster_id in unique]
     ids = [encounter.monster_id for encounter in lines]
     if any(encounter.count > 1 for encounter in lines) or len(ids) != len(set(ids)):
@@ -639,9 +630,9 @@ def snapshot_monsters(scenario: Scenario, parts: Parts) -> list[MonsterSnapshot]
     """
     판에 굳힐 몬스터들. 시트를 적은 몬스터만, 시트를 적은 순서대로다.
 
-    문제를 찾은 뒤에 부른다. 시트가 가리키는 몬스터는 모두 붙인 도감에 있다.
+    문제를 찾은 뒤에 부른다. 시트가 가리키는 몬스터는 모두 붙인 로어북의 몬스터 항목이다.
     """
-    known = bestiary_monsters(parts)
+    known = lore_monsters(parts)
     return [
         snapshot_monster(
             known[monster_sheet.monster_id],
@@ -677,7 +668,8 @@ def find_encounter_problems(scenario: Scenario, parts: Parts) -> list[Problem]:
 
     장소는 붙인 로어북의 장소 항목이어야 하고, 몬스터는 시트를 적은 몬스터여야 한다(판에 들어가는 몬스터).
     순찰 경로(#254)의 장소도 조우의 장소와 같이 본다.
-    시트를 적은 몬스터가 도감에서 지워졌으면 그것은 몬스터 시트의 문제로 따로 적는다(find_monster_sheet_problems).
+    시트를 적은 몬스터 항목이 로어북에서 지워졌으면 그것은 몬스터 시트의 문제로 따로 적는다
+    (find_monster_sheet_problems).
     조우는 맵의 장소에 두므로 시작 장소가 있어야 한다.
     """
     encounters = read_encounters(scenario)

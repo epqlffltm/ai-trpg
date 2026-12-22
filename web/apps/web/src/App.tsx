@@ -13,13 +13,11 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ForgotPasswordPage } from './pages/password/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/password/ResetPasswordPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { OldBestiaryRedirect } from './pages/trpg/studio/lorebooks/OldBestiaryRedirect';
 import { WebOnlyPurchase } from './payments/WebOnlyPurchase';
 import { SignupPage } from './pages/signup/SignupPage';
 import {
   AttendancePage,
-  BestiariesPage,
-  BestiaryEditPage,
-  BestiaryNewPage,
   CampaignEditPage,
   CampaignNewPage,
   CampaignsPage,
@@ -91,7 +89,6 @@ import {
   TableRoomPage,
   WalletPage,
   WorldEditPage,
-  WorldImportPage,
   WorldNewPage,
   WorldsPage,
 } from './routing/pages';
@@ -327,9 +324,10 @@ export function App() {
             <Route path="lorebooks" element={<LorebooksPage />} />
             <Route path="lorebooks/new" element={<LorebookNewPage />} />
             <Route path="lorebooks/:lorebookId" element={<LorebookEditPage />} />
-            <Route path="bestiaries" element={<BestiariesPage />} />
-            <Route path="bestiaries/new" element={<BestiaryNewPage />} />
-            <Route path="bestiaries/:bestiaryId" element={<BestiaryEditPage />} />
+            {/* 몬스터 모음은 로어북에 합쳤다(F9). 예전 주소는 같은 id 의 로어북으로 보낸다 */}
+            <Route path="bestiaries" element={<OldBestiaryRedirect />} />
+            <Route path="bestiaries/new" element={<OldBestiaryRedirect />} />
+            <Route path="bestiaries/:bestiaryId" element={<OldBestiaryRedirect />} />
             <Route path="scenarios" element={<ScenariosPage />} />
             <Route path="scenarios/new" element={<ScenarioNewPage />} />
             <Route path="scenarios/:scenarioId" element={<ScenarioEditPage />} />
@@ -400,16 +398,6 @@ export function App() {
         {/* story(D). 공개 세계관과 소개(D1)는 로그인하지 않아도 열린다. 세션은 모두 내 것이라 로그인해야 열린다 */}
         <Route path="story">
           <Route index element={<StoryHomePage />} />
-          <Route
-            path="worlds/import"
-            element={
-              <RequireSession>
-                <RequireOperator>
-                  <WorldImportPage />
-                </RequireOperator>
-              </RequireSession>
-            }
-          />
           <Route path="worlds/:worldId" element={<StoryWorldPage />} />
           {/* 세계관 만들기(D7). 모두 만든 사람 자신의 것이라 묶음째 로그인해야 열린다. 만들기는 지금 운영자만이다(서버가 막는다) */}
           <Route

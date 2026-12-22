@@ -50,7 +50,7 @@ export function MapTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={hasMapHints(hints)}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">대화하며 장소 사이를 길로 옮겨 다니고, 길에 걸리는 시간만큼 시각이 흐릅니다. 장소가 있으면 처음 있는 장소를 골라야 게시할 수 있습니다.</p>
       <PlacesSection draft={draft} hints={hints} update={update} />

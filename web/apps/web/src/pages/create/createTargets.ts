@@ -1,6 +1,6 @@
 // web/apps/web/src/pages/create/createTargets.ts
 // 만들기의 입구에서 고르는 것과 그것을 새로 만드는 화면. 순수한 값과 함수다.
-// 차례는 Stitch 12번의 카드 줄: TRPG(시나리오, 캠페인), 캐릭터(chat), 스토리 세계(story), 그다음 TRPG 의 재료(룰북, 세계관, 로어북, 몬스터 모음).
+// 차례는 Stitch 12번의 카드 줄: TRPG(시나리오, 캠페인), 캐릭터(chat), 스토리 세계(story), 그다음 TRPG 의 재료(룰북, 세계관, 로어북). 몬스터는 로어북의 항목이다(F9).
 
 import type { StudioKind } from '../../api/studio';
 import { studioNewPath } from '../trpg/studio/studioKinds';
@@ -10,8 +10,6 @@ export type CreateService = 'trpg' | 'chat' | 'story';
 /** 카드 하나. tag 는 카드 오른쪽 위의 작은 표 */
 export type CreateCard = { key: string; service: CreateService; title: string; line: string; tag: string; to: string };
 
-/** story 의 "JSON 으로 세계관 넣기". 지금은 운영자만 연다 */
-export const WORLD_IMPORT_PATH = '/story/worlds/import';
 
 /** chat 의 캐릭터 만들기(C6) */
 export const CHARACTER_NEW_PATH = '/chat/studio/characters/new';
@@ -35,6 +33,5 @@ export const WORK_CARDS: CreateCard[] = [
 export const MATERIAL_CARDS: CreateCard[] = [
   trpgCard('rulebooks', '룰북', '판정과 능력치의 규칙', '재료'),
   trpgCard('worlds', '세계관', '시나리오가 놓이는 곳', '재료'),
-  trpgCard('lorebooks', '로어북', '작품에 잇는 지식과 설정 사전', '재료'),
-  trpgCard('bestiaries', '몬스터 모음', '마주칠 적과 짐승', '재료'),
+  trpgCard('lorebooks', '로어북', '설정 사전과 마주칠 몬스터', '재료'),
 ];

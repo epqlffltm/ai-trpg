@@ -32,6 +32,7 @@ import { savedChoices, type ConditionChoices } from './conditionsForm';
 import { useWorldSave } from './useWorldSave';
 import { labelOr } from './worldLabels';
 import { castCharactersQuery } from './worldQueries';
+import { LongHint } from '../../../components/LongHint';
 
 export function WorldAchievementsTab({ world }: { world: StoryWorldDetail }) {
   const [achievements, setAchievements] = useState<AchievementDraft[]>(() => achievementDrafts(world));
@@ -47,11 +48,8 @@ export function WorldAchievementsTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="업적" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasAchievementsHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        이 세계관의 업적을 답니다. 행동마다 받는 조건을 보아 맞으면 그 사람이 받습니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기 전까지 이름, 받는 법, 그림이 가려집니다. 적은
-        차례가 소개에 보이는 차례입니다.
-      </p>
+    <StudioForm label="업적" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasAchievementsHints(hints)} onSubmit={submit}>
+      <LongHint lead="이 세계관의 업적을 답니다.">행동마다 받는 조건을 보아 맞으면 그 사람이 받습니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기 전까지 이름, 받는 법, 그림이 가려집니다. 적은 차례가 소개에 보이는 차례입니다.</LongHint>
       <p className="hint">"그 엔딩을 본 적이 있다"는 그 엔딩에 닿은 행동에도 맞습니다. 대화로는 받지 않습니다.</p>
       {achievements.length === 0 ? <p>아직 업적이 없습니다.</p> : null}
       <ol className="plain-list" aria-label="업적">

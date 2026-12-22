@@ -20,7 +20,7 @@ export function WorldIntroTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="소개" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hint !== undefined} onSubmit={() => void submit()}>
+    <StudioForm label="소개" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hint !== undefined} onSubmit={submit}>
       <TextAreaField
         label="소개(HTML)"
         name="intro_html"

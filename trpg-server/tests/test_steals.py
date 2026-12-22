@@ -47,8 +47,8 @@ from app.tables.models import NpcStatus, TableMonster
 from tests.narration_model import asset_body
 from tests.sheets import SHEET, make_sheet
 from tests.test_monster_combat import (
-    BESTIARIES_URL,
     LOREBOOKS_URL,
+    MONSTER_BOOKS_URL,
     RULEBOOKS_URL,
     SCENARIOS_URL,
     TABLES_URL,
@@ -96,17 +96,17 @@ async def make_world(client: AsyncClient, me: dict[str, str]) -> dict:
     """로어북(장소 하나, 물건 셋), 도감(쥐, 해골), 룰북."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, entries, me, name='수로 입구', kind='place'),
         'tooth': await post(client, entries, me, name='송곳니', kind='item'),
         'pelt': await post(client, entries, me, name='늑대 가죽', kind='item'),
         'crown': await post(client, entries, me, name='왕관', kind='item'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead'),
+        'rat': await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast'),
+        'skeleton': await post(client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead'),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
     }
 
@@ -143,8 +143,7 @@ async def start(
         me,
         title='지하 수로',
         rulebook_id=world['rulebook']['id'],
-        lorebook_ids=[world['lorebook']['id']],
-        bestiary_ids=[world['bestiary']['id']],
+        lorebook_ids=[world['lorebook']['id'], world['monster_book']['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=SHEET,
         items=[{'entry_id': world['crown']['id'], 'rarity': 'epic'}],
@@ -487,7 +486,7 @@ def test_the_migration_fills_the_same_steal_as_the_template():
 async def test_a_dull_mark_is_published(client: AsyncClient, me: dict):
     world = await make_world(client, me)
     sheet = carrying(world, 'rat', dull=True)
-    body = {'title': '수로', 'bestiary_ids': [world['bestiary']['id']], 'monster_sheets': [sheet]}
+    body = {'title': '수로', 'lorebook_ids': [world['monster_book']['id']], 'monster_sheets': [sheet]}
 
     response = await client.post(SCENARIOS_URL, json=asset_body(SCENARIOS_URL, body), headers=me)
 

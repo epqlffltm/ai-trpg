@@ -77,6 +77,7 @@ describe('사이트의 틀', () => {
     signedIn();
     renderApp('/create');
 
+    await userEvent.click(await screen.findByRole('button', { name: '+ 새로 만들기' }));
     const works = within(await screen.findByRole('list', { name: '새로 만들 작품' }));
     await userEvent.click(works.getByRole('link', { name: /캐릭터/ }));
 
@@ -105,6 +106,6 @@ describe('틀의 순수한 함수', () => {
 
   it('만들기의 카드는 작품 넷과 재료 넷이고 저마다 제작 화면이 있다', () => {
     expect(WORK_CARDS.map((one) => one.to)).toEqual(['/trpg/studio/scenarios/new', '/trpg/studio/campaigns/new', '/chat/studio/characters/new', '/story/studio/worlds/new']);
-    expect(MATERIAL_CARDS.map((one) => one.to)).toEqual(['/trpg/studio/rulebooks/new', '/trpg/studio/worlds/new', '/trpg/studio/lorebooks/new', '/trpg/studio/bestiaries/new']);
+    expect(MATERIAL_CARDS.map((one) => one.to)).toEqual(['/trpg/studio/rulebooks/new', '/trpg/studio/worlds/new', '/trpg/studio/lorebooks/new']);
   });
 });

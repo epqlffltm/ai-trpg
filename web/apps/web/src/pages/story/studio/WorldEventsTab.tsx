@@ -36,6 +36,7 @@ import { SceneEditor } from './SceneEditor';
 import { useWorldSave } from './useWorldSave';
 import { labelOr } from './worldLabels';
 import { castCharactersQuery } from './worldQueries';
+import { LongHint } from '../../../components/LongHint';
 
 export function WorldEventsTab({ world }: { world: StoryWorldDetail }) {
   const [events, setEvents] = useState<EventDraft[]>(() => eventDrafts(world));
@@ -51,11 +52,8 @@ export function WorldEventsTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="이벤트" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasEventsHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        행동(이동, 시간 보내기, 건네기 같은 것) 뒤에 엔진이 조건을 맞춰 보고, 맞는 이벤트 가운데 위의 것 하나만 엽니다. 열리면 효과를 반영하고 모델이 장면을 씁니다.
-        선택지가 있으면 사용자가 고르고, 그 효과를 반영한 뒤 모델이 반응을 씁니다.
-      </p>
+    <StudioForm label="이벤트" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasEventsHints(hints)} onSubmit={submit}>
+      <LongHint lead="행동(이동, 시간 보내기, 건네기 같은 것) 뒤에 엔진이 조건을 맞춰 보고, 맞는 이벤트 가운데 위의 것 하나만 엽니다.">열리면 효과를 반영하고 모델이 장면을 씁니다. 선택지가 있으면 사용자가 고르고, 그 효과를 반영한 뒤 모델이 반응을 씁니다.</LongHint>
       {events.length === 0 ? <p>아직 이벤트가 없습니다.</p> : null}
       <ol className="plain-list" aria-label="이벤트">
         {events.map((event, index) => (

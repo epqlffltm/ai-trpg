@@ -35,6 +35,7 @@ import {
 import { CharacterForm } from './CharacterForm';
 import { newKey } from './keys';
 import { useCharacterSave } from './useCharacterSave';
+import { LongHint } from '../../../../components/LongHint';
 
 const KINDS: Record<AssetAchievementKind, string> = {
   visited_place: '그 장소에 가 본 적이 있다',
@@ -67,11 +68,8 @@ export function AchievementsTab({ character }: { character: AssetCharacterDetail
   }
 
   return (
-    <CharacterForm label="업적" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasAchievementsHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        이 캐릭터의 업적을 답니다. 답을 받을 때마다 받는 조건을 보아 맞으면 그 사람이 받습니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기 전까지 이름, 받는 법, 그림이
-        가려집니다. 적은 차례가 소개에 보이는 차례입니다.
-      </p>
+    <CharacterForm label="업적" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasAchievementsHints(hints)} onSubmit={submit}>
+      <LongHint lead="이 캐릭터의 업적을 답니다.">답을 받을 때마다 받는 조건을 보아 맞으면 그 사람이 받습니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기 전까지 이름, 받는 법, 그림이 가려집니다. 적은 차례가 소개에 보이는 차례입니다.</LongHint>
       <p className="hint">장소, 받은 물건, 이벤트 씬, 보낸 말은 지금 보는 가지에서 셉니다. 대화의 내용으로는 받지 않습니다.</p>
       {achievements.length === 0 ? <p>아직 업적이 없습니다.</p> : null}
       <ol className="plain-list" aria-label="업적">

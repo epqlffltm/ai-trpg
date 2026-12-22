@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/trpg/studio/collection/collectionForm.ts
-// 묶음 재료(로어북, 몬스터 모음) 자신의 입력. 제목과 소개뿐이다. 순수한 함수다.
+// 묶음 재료(로어북, 캠페인) 자신의 입력. 제목과 소개뿐이다. 순수한 함수다.
 // 담긴 것(항목, 몬스터)은 묶음을 만든 뒤 그 화면에서 하나씩 더한다.
 
 import type { AssetSummary } from '../../../../api/types';

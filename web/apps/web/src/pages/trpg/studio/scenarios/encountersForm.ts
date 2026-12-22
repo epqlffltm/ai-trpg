@@ -7,7 +7,7 @@
 
 import type { Encounter, EncounterBody, Surprise } from '../../../../api/types';
 import { wholeNumber } from '../rulebooks/rulebookForm';
-import type { MonsterChoice } from './useBestiaryMonsters';
+import type { MonsterChoice } from './useLoreMonsters';
 
 export const MAX_ENCOUNTERS = 50;
 export const ENCOUNTER_MAX_COUNT = 10;

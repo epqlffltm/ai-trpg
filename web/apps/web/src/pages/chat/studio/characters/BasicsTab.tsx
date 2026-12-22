@@ -41,7 +41,7 @@ export function BasicsTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       actions={<DeleteCharacterButton characterId={character.id} name={character.name} />}
     >
       <TextField

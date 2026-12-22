@@ -90,11 +90,11 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
     async def entry(name: str, kind: str, keywords: list[str] | None = None) -> dict:
         return await post(client, entries, me, name=name, kind=kind, keywords=keywords or [], content=f'{name}의 글')
 
-    bestiary = await post(client, combat.BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{combat.BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, combat.MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{combat.MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'rulebook': await post(client, combat.RULEBOOKS_URL, me, title='룰북'),
         'gate': await entry('수로 입구', 'place'),
         'lady': await entry('비올레타', 'person', ['악역영애']),
@@ -102,8 +102,12 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
         'powder': await entry('기절 가루', 'item'),
         'potion': await entry('치유 물약', 'item'),
         'smoke': await entry('연막탄', 'item'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast', content='개만 한 쥐'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead', content='녹슨 창'),
+        'rat': await post(
+            client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast', content='개만 한 쥐'
+        ),
+        'skeleton': await post(
+            client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead', content='녹슨 창'
+        ),
     }
 
 
@@ -116,8 +120,7 @@ async def make_scenario(client: AsyncClient, me: dict, world: dict, items: list[
         me,
         title='지하 수로',
         rulebook_id=world['rulebook']['id'],
-        lorebook_ids=[world['lorebook']['id']],
-        bestiary_ids=[world['bestiary']['id']],
+        lorebook_ids=[world['lorebook']['id'], world['monster_book']['id']],
         openings=[OPENING],
         default_sheet=SHEET,
         default_npc_sheet=SHEET,

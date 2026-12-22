@@ -21,6 +21,7 @@ from app.assets.lorebooks.service import LorebookFullError
 from app.assets.models import LOREBOOK_MAX_ENTRIES, LoreEntry, LoreKind
 from app.assets.routing import Paging, Session, to_page, to_summary
 from app.assets.schemas import AssetPage, AssetSummary
+from app.engine.monster_kinds import MonsterKind
 
 router = APIRouter(prefix='/lorebooks', tags=['lorebooks'])
 
@@ -34,6 +35,8 @@ def to_entry_detail(entry: LoreEntry) -> EntryDetail:
         content=entry.content,
         kind=LoreKind(entry.kind),
         true_names=entry.true_names,
+        monster_kind=MonsterKind(entry.monster_kind) if entry.monster_kind else None,
+        unique=entry.unique,
         copied_from=copied_from(entry.copied_source, entry.copied_key),
         created_at=entry.created_at,
         updated_at=entry.updated_at,

@@ -59,7 +59,7 @@ export function PicturesTab({ scenario }: { scenario: ScenarioDetail }) {
   }
 
   return (
-    <ScenarioForm label="그림" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={() => void submit()}>
+    <ScenarioForm label="그림" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={submit}>
       <p className="hint">
         붙인 로어북의 장소, 인물, 사건 항목마다 그림을 하나씩 붙입니다. 그림은 그 항목이 테이블에 보일 때만 플레이어에게 갑니다. 저장해야 붙습니다. ({rows.length} /{' '}
         {MAX_PICTURES})

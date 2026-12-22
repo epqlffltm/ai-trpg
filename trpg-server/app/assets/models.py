@@ -44,6 +44,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
 from app.core.database import Base
+from app.engine.monster_kinds import MonsterKind
 
 # 글의 길이 제한(글자 수). 꾸밈 문법을 포함한 원문 기준이다
 TITLE_MAX_LENGTH = 100
@@ -107,10 +108,8 @@ QUEST_CONDITION_MAX_COUNT = 99
 SCENARIO_MAX_ROUTES = 200
 # 시나리오 하나에 둘 수 있는 명소(처음부터 아는 장소)의 수
 SCENARIO_MAX_LANDMARKS = 100
-# 시나리오 하나에 붙일 수 있는 몬스터 도감의 수. 로어북과 같다
-SCENARIO_MAX_BESTIARIES = 10
 # 시나리오 하나에 둘 수 있는 몬스터 시트의 수. 시트가 있는 몬스터만 판에 들어가므로 판의 몬스터 수의 상한이다.
-# 도감 하나의 몬스터를 모두 써도 모자라지 않는 만큼이다
+# 로어북 하나의 항목을 모두 몬스터로 써도 모자라지 않는 만큼이다
 SCENARIO_MAX_MONSTER_SHEETS = 100
 # 시나리오 하나에 둘 수 있는 조우의 수(장소와 몬스터의 짝)와, 조우 하나의 마리 수.
 # 테이블을 시작할 때 마리마다 상태가 하나 생긴다. 둘을 곱한 것이 테이블 하나의 몬스터 수의 상한이다
@@ -184,8 +183,6 @@ class AssetType(enum.StrEnum):
     RULEBOOK = 'rulebook'
     SCENARIO = 'scenario'
     LOREBOOK = 'lorebook'
-    # 몬스터 도감. 모델은 app/assets/bestiaries/models.py 에 있다
-    BESTIARY = 'bestiary'
     # 캠페인(#481 B). 시나리오들을 차례로 묶는다. 모델은 app/assets/campaigns/models.py 에 있다
     CAMPAIGN = 'campaign'
 
@@ -449,6 +446,8 @@ class LoreKind(enum.StrEnum):
       - 사건: 준비된 사건의 글이다. 장면에서 먼저 일으키거나 결말을 정하지 않는다.
               사건 하나가 퀘스트 하나다. 시작 상태와 보상은 시나리오의 퀘스트 규칙(Scenario.quests),
               진행(상태)은 테이블(엔진, DB)이 맡는다
+      - 몬스터: 한 종류의 몬스터다(F9, 몬스터 도감을 로어북에 합쳤다). 타입(monster_kind)과 네임드인지(unique)를
+              더 갖는다. 숫자(시트)는 시나리오의 몬스터 시트가 정한다. 글은 다른 항목처럼 검색에도 쓴다
     장소는 맵의 장소다. 어디와 어디가 이어지는지는 시나리오의 길(Scenario.routes)이 정한다.
     물건, 세력, 종족은 지금은 표시만 한다(물건은 시나리오의 아이템 규칙이 엔진에 잇는다).
     """
@@ -459,12 +458,14 @@ class LoreKind(enum.StrEnum):
     ITEM = 'item'
     # 조직, 가문, 무리
     FACTION = 'faction'
-    # 종족과 생물의 무리. 몬스터의 타입(인간형, 언데드 …)은 여기가 아니라 몬스터 자산의 규칙 데이터다
+    # 종족과 생물의 무리. 판에 나와 싸우는 몬스터는 몬스터 항목이다
     SPECIES = 'species'
     # 세계관 속 떡밥. 사실인지 아닌지 애매한 이야기
     LEGEND = 'legend'
     # 미리 만들어 둔 사건(퀘스트)의 글
     EVENT = 'event'
+    # 판에 나와 싸우는 몬스터 한 종류(F9). 시나리오의 몬스터 시트와 조우가 가리킨다
+    MONSTER = 'monster'
     OTHER = 'other'
 
 
@@ -654,7 +655,7 @@ class Scenario(AssetContent):
     시나리오의 내용. 테이블이 고르는 것이다.
 
     시나리오는 다른 자산을 모아 만든 조립물이다. 룰북을 중심으로 세계관 등을 붙인다.
-    룰북과 세계관은 하나씩, 로어북과 몬스터 도감은 여러 개 가리킨다. NPC 는 로어북의 인물 항목이다.
+    룰북과 세계관은 하나씩, 로어북은 여러 개 가리킨다. NPC 는 로어북의 인물 항목, 몬스터는 몬스터 항목이다.
 
     초안일 때는 룰북과 스타팅을 비워 둘 수 있다(임시 저장). 게시할 때 둘 다 있는지 검사한다.
     시트(프리젠의 시트, 기본 시트)도 초안일 때는 비워 둘 수 있다. 룰북의 규칙에 맞는지는 게시할 때 본다.
@@ -819,10 +820,10 @@ class Scenario(AssetContent):
     # 명소가 아닌 장소는 가 보거나, 그리로 가는 길을 알게 되면 안다. 붙인 로어북의 장소 항목이다
     landmarks: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid), default=list, server_default=text("'{}'"))
 
-    # 몬스터 시트들. 하나하나가 {monster_id, sheet} 다. 붙인 도감의 몬스터 하나에 숫자를 준다.
-    # NPC 시트와 같은 까닭으로 도감이 아니라 여기 둔다. 시트를 적은 몬스터만 이 시나리오가 쓴다(판에 들어간다).
+    # 몬스터 시트들. 하나하나가 {monster_id, sheet} 다. 붙인 로어북의 몬스터 항목 하나에 숫자를 준다.
+    # NPC 시트와 같은 까닭으로 로어북이 아니라 여기 둔다. 시트를 적은 몬스터만 이 시나리오가 쓴다(판에 들어간다).
     # 기본 몬스터 시트는 없다. 고블린과 용이 같은 숫자가 된다.
-    # 가리키는 몬스터가 붙인 도감에 있는지, 규칙에 맞는지는 게시할 때 본다(scenarios/publishing.py)
+    # 가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 규칙에 맞는지는 게시할 때 본다(scenarios/publishing.py)
     monster_sheets: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
 
     # 조우들. 하나하나가 {place_id, monster_id, count} 다. "이 장소에 이 몬스터가 count 마리 있다"는 뜻이다.
@@ -915,11 +916,6 @@ class Scenario(AssetContent):
         lazy='selectin', cascade='all, delete-orphan', order_by='ScenarioLorebook.lorebook_id'
     )
 
-    # 붙인 몬스터 도감들. 로어북과 같은 까닭으로 연결 테이블(scenario_bestiaries)의 행으로 둔다
-    bestiary_links: Mapped[list['ScenarioBestiary']] = relationship(
-        lazy='selectin', cascade='all, delete-orphan', order_by='ScenarioBestiary.bestiary_id'
-    )
-
     @property
     def recommended_players(self) -> dict[str, int]:
         """추천 인원. 최소와 최대를 한 묶음으로 다룬다."""
@@ -975,21 +971,6 @@ class Scenario(AssetContent):
         ]
         self.lorebook_links = kept + added
 
-    @property
-    def bestiary_ids(self) -> list[uuid.UUID]:
-        """붙인 몬스터 도감의 ID 목록."""
-        return [link.bestiary_id for link in self.bestiary_links]
-
-    @bestiary_ids.setter
-    def bestiary_ids(self, bestiary_ids: list[uuid.UUID]) -> None:
-        """붙인 도감을 이 목록으로 바꾼다. 로어북(lorebook_ids)과 같은 법이다. 계속 붙어 있는 것은 행을 그대로 둔다."""
-        kept = [link for link in self.bestiary_links if link.bestiary_id in bestiary_ids]
-        attached = {link.bestiary_id for link in kept}
-        added = [
-            ScenarioBestiary(bestiary_id=bestiary_id) for bestiary_id in bestiary_ids if bestiary_id not in attached
-        ]
-        self.bestiary_links = kept + added
-
 
 class Lorebook(AssetContent):
     """
@@ -1000,6 +981,12 @@ class Lorebook(AssetContent):
     """
 
     __tablename__ = 'lorebooks'
+
+
+# 몬스터 항목만 타입을 갖고 네임드일 수 있다. 종류를 바꾸면 서비스가 두 칸을 함께 고친다(lorebooks/service.py)
+MONSTER_FIELDS_PAIRED = (
+    f"(kind = '{LoreKind.MONSTER}') = (monster_kind IS NOT NULL) AND (kind = '{LoreKind.MONSTER}' OR NOT \"unique\")"
+)
 
 
 class LoreEntry(Base):
@@ -1017,6 +1004,8 @@ class LoreEntry(Base):
         CheckConstraint(one_of('kind', LoreKind), name='kind_allowed'),
         CheckConstraint(f'cardinality(true_names) <= {LORE_ENTRY_MAX_TRUE_NAMES}', name='true_names_count'),
         CheckConstraint(COPIED_FROM_PAIRED, name='copied_from_paired'),
+        CheckConstraint(f'monster_kind IS NULL OR {one_of("monster_kind", MonsterKind)}', name='monster_kind_allowed'),
+        CheckConstraint(MONSTER_FIELDS_PAIRED, name='monster_fields_paired'),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -1045,6 +1034,12 @@ class LoreEntry(Base):
     true_names: Mapped[list[str]] = mapped_column(
         ARRAY(String(LORE_TRUE_NAME_MAX_LENGTH)), default=list, server_default='{}'
     )
+
+    # 몬스터 항목의 타입(MonsterKind). 몬스터 항목만 갖고, 다른 종류는 비어 있다(MONSTER_FIELDS_PAIRED)
+    monster_kind: Mapped[str | None] = mapped_column(String(20), default=None)
+
+    # 네임드 몹인가. 보스나 특별한 몹이다. 판 전체에서 한 마리만 둔다(게시할 때 본다). 몬스터 항목만 참일 수 있다
+    unique: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text('false'))
 
     # 참고 자료에서 복사한 항목이면 그 출처(자료, key). 직접 쓴 항목은 비어 있다.
     # 출처 표시(SRD 는 CC BY 4.0)를 하고, 같은 줄을 두 번 복사하지 않는 데 쓴다. 고쳐도 그대로다(원본에서 나왔다)
@@ -1076,25 +1071,6 @@ class ScenarioLorebook(Base):
     # 기본 키의 색인은 시나리오가 앞이라 "이 로어북을 쓰는 시나리오"를 찾는 데 못 쓴다. 따로 색인을 건다
     lorebook_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('lorebooks.asset_id', ondelete='RESTRICT'), primary_key=True, index=True
-    )
-
-
-class ScenarioBestiary(Base):
-    """
-    시나리오와 몬스터 도감의 연결. 행 하나가 "이 시나리오에 이 도감이 붙어 있다"는 뜻이다. 로어북의 연결과 같다.
-
-    도감의 모델은 app/assets/bestiaries/models.py 에 있다. 이 연결은 시나리오가 갖는 것이라 시나리오 곁에 둔다.
-    """
-
-    __tablename__ = 'scenario_bestiaries'
-
-    scenario_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('scenarios.asset_id', ondelete='CASCADE'), primary_key=True
-    )
-
-    # 붙어 있는 동안에는 도감의 행을 지울 수 없다. "이 도감을 쓰는 시나리오"를 찾는 색인을 따로 건다
-    bestiary_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('bestiaries.asset_id', ondelete='RESTRICT'), primary_key=True, index=True
     )
 
 

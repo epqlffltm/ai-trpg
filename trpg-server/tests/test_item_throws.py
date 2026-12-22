@@ -52,7 +52,7 @@ FRIEND = combat.FRIEND
 SCENARIOS_URL = combat.SCENARIOS_URL
 RULEBOOKS_URL = combat.RULEBOOKS_URL
 LOREBOOKS_URL = combat.LOREBOOKS_URL
-BESTIARIES_URL = combat.BESTIARIES_URL
+MONSTER_BOOKS_URL = combat.MONSTER_BOOKS_URL
 TABLES_URL = combat.TABLES_URL
 NO_SUCH_ID = '00000000-0000-4000-8000-000000000000'
 
@@ -112,11 +112,11 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
     async def entry(name: str, kind: str, keywords: list[str] | None = None) -> dict:
         return await post(client, entries, me, name=name, kind=kind, keywords=keywords or [], content=f'{name}의 글')
 
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
         'gate': await entry('수로 입구', 'place'),
         'deep': await entry('깊은 수로', 'place'),
@@ -125,8 +125,12 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
         'dagger': await entry('투척 단검', 'item'),
         'smoke': await entry('연막탄', 'item'),
         'rope': await entry('밧줄', 'item'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast', content='개만 한 쥐'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead', content='녹슨 창'),
+        'rat': await post(
+            client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast', content='개만 한 쥐'
+        ),
+        'skeleton': await post(
+            client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead', content='녹슨 창'
+        ),
     }
 
 
@@ -144,8 +148,7 @@ async def make_scenario(client: AsyncClient, me: dict, world: dict, items: list[
         me,
         title='지하 수로',
         rulebook_id=world['rulebook']['id'],
-        lorebook_ids=[world['lorebook']['id']],
-        bestiary_ids=[world['bestiary']['id']],
+        lorebook_ids=[world['lorebook']['id'], world['monster_book']['id']],
         openings=[OPENING],
         default_sheet=SHEET,
         default_npc_sheet=SHEET,

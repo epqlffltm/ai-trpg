@@ -210,7 +210,7 @@ function MyCampaigns() {
 function MyMaterials() {
   return (
     <ul className="plain-list my-works__links" aria-label="내 재료">
-      {(['rulebooks', 'worlds', 'lorebooks', 'bestiaries'] as const).map((kind) => (
+      {(['rulebooks', 'worlds', 'lorebooks'] as const).map((kind) => (
         <li key={kind}>
           <Link to={studioPath(kind)}>{kindText(kind).title}</Link>
         </li>

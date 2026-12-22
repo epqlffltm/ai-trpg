@@ -47,10 +47,10 @@ from app.tables.models import GameTable, NpcStatus, TableItem, TableMember, Tabl
 from tests.narration_model import asset_body
 from tests.sheets import SHEET, make_sheet
 from tests.test_monster_combat import (
-    BESTIARIES_URL,
     BITE_BACK,
     FAIL,
     LOREBOOKS_URL,
+    MONSTER_BOOKS_URL,
     NO_INJURY,
     PASS,
     RULEBOOKS_URL,
@@ -103,18 +103,22 @@ async def make_world(client: AsyncClient, me: dict[str, str]) -> dict:
     """로어북(장소 둘, 물건 둘, 인물 하나), 도감(쥐, 해골), 룰북. 시나리오는 아직 없다."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, entries, me, name='수로 입구', kind='place'),
         'deep': await post(client, entries, me, name='깊은 수로', kind='place'),
         'pelt': await post(client, entries, me, name='늑대 가죽', kind='item'),
         'tooth': await post(client, entries, me, name='송곳니', kind='item'),
         'keeper': await post(client, entries, me, name='수로지기', kind='person'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast', content='개만 한 쥐'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead', content='녹슨 창'),
+        'rat': await post(
+            client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast', content='개만 한 쥐'
+        ),
+        'skeleton': await post(
+            client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead', content='녹슨 창'
+        ),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
     }
 
@@ -132,8 +136,7 @@ async def make_scenario(client: AsyncClient, me: dict[str, str], world: dict, dr
         me,
         title='지하 수로',
         rulebook_id=world['rulebook']['id'],
-        lorebook_ids=[world['lorebook']['id']],
-        bestiary_ids=[world['bestiary']['id']],
+        lorebook_ids=[world['lorebook']['id'], world['monster_book']['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=SHEET,
         default_npc_sheet=SHEET,

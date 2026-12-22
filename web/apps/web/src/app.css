@@ -7034,11 +7034,6 @@ details.room-panel[open] > summary {
   --create-tone: var(--ui-seal);
 }
 
-.create-card__extra {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
 /* 본인인증(Stitch 24번). 카드 위 가운데에 빛나는 동그란 방패, 그 아래 가운데 맞춘 제목 */
 .identity-mark {
   display: grid;
@@ -7099,4 +7094,106 @@ details.room-panel[open] > summary {
   display: grid;
   flex: 1;
   gap: 6px;
+}
+
+/* 긴 안내문(F8, components/LongHint.tsx). 첫 줄만 보이고 나머지는 "자세히"로 펼친다 */
+.long-hint {
+  margin-bottom: var(--ui-gap);
+}
+
+.long-hint > .hint {
+  margin: 0;
+}
+
+.long-hint__more > summary {
+  color: var(--ui-text-muted);
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+/* 만들기 입구의 내 작품(F6, pages/create/MixedWorksSection.tsx). 서비스를 섞은 한 목록. 줄마다 종류, 이름, 상태·고친 때, 고치기 */
+.mixed-works {
+  margin-top: var(--ui-gap);
+}
+
+.mixed-works__list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.mixed-works__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.mixed-works__kind {
+  padding: 1px 8px;
+  border-radius: var(--ui-radius-sm);
+  font-size: 0.78em;
+  font-weight: 700;
+}
+
+.mixed-works__kind--scenario {
+  background: color-mix(in srgb, var(--ui-brass) 20%, transparent);
+  color: var(--ui-brass);
+}
+
+.mixed-works__kind--character {
+  background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
+  color: var(--ui-accent);
+}
+
+.mixed-works__kind--world {
+  background: color-mix(in srgb, var(--ui-seal) 20%, transparent);
+  color: var(--ui-seal);
+}
+
+.mixed-works__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width <= 600px) {
+  .mixed-works__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .mixed-works__meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+/* 작업 공간의 머리(F6, components/workspace/WorkspaceSave.tsx). 작품 이름과 위의 저장 하나 */
+.workspace-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+  background: var(--ui-bg);
+}
+
+.workspace-head > h1 {
+  margin: 0;
+}
+
+.workspace-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }

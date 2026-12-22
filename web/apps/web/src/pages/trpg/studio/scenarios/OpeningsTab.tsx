@@ -36,7 +36,7 @@ export function OpeningsTab({ scenario }: { scenario: ScenarioDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">
         테이블이 시작할 때 서술하는 AI 가 처음 읽어 주는 장면입니다. 테이블을 만드는 사람이 하나를 고르고, 맨 앞의 것이 기본입니다. 게시하려면 하나는 있어야

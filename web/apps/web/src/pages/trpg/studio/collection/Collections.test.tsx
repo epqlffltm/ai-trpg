@@ -1,6 +1,6 @@
 // web/apps/web/src/pages/trpg/studio/collection/Collections.test.tsx
 // 묶음 재료(B9). 로어북: 만들고 항목을 창에서 더하기(인물의 지목할 이름), 종류로 거르기, 고치기, 지우기, 가득 찼을 때(409).
-// 몬스터 모음: 몬스터를 더하는 본문(네임드). 입력의 순수한 함수(쉼표로 나누기, 겹침, 인물이 아니면 이름을 보내지 않음).
+// 로어북의 몬스터 항목(F9): 타입과 네임드를 보낸다. 예전 몬스터 모음의 주소는 로어북으로 간다. 입력의 순수한 함수(쉼표로 나누기, 겹침, 인물이 아니면 이름을 보내지 않음).
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,7 +14,6 @@ import { splitWords, wordsHint } from './collectionForm';
 import { itemsOfKind, kindCounts, preview } from './itemsView';
 
 const LORE = '/api/v1/game/lorebooks';
-const BEAST = '/api/v1/game/bestiaries';
 const ID = '00000000-0000-4000-8000-0000000000c3';
 
 function summary(title: string) {
@@ -82,6 +81,8 @@ describe('로어북', () => {
       keywords: ['문지기', '수도원 문'],
       content: '',
       true_names: ['하랄트'],
+      monster_kind: null,
+      unique: false,
     });
   });
 
@@ -122,26 +123,50 @@ describe('로어북', () => {
   });
 });
 
-describe('몬스터 모음', () => {
-  it('몬스터를 더하는 본문에 종류와 네임드가 있다', async () => {
+describe('로어북의 몬스터 항목', () => {
+  it('몬스터 항목을 더하는 본문에 타입과 네임드가 있다', async () => {
     const { seen } = signedIn({
-      [`GET ${BEAST}/${ID}`]: () => json(200, summary('수로의 것들')),
-      [`GET ${BEAST}/${ID}/monsters`]: () => json(200, []),
-      [`POST ${BEAST}/${ID}/monsters`]: () =>
-        json(201, { id: 'm1', name: '수로 왕쥐', kind: 'beast', content: '', unique: true, created_at: '2026-10-23T00:00:00Z', updated_at: '2026-10-23T00:00:00Z' }),
+      [`GET ${LORE}/${ID}`]: () => json(200, summary('수로의 것들')),
+      [`GET ${LORE}/${ID}/entries`]: () => json(200, []),
+      [`POST ${LORE}/${ID}/entries`]: () => json(201, entry('m1', '수로 왕쥐', 'monster', { monster_kind: 'beast', unique: true })),
     });
-    renderApp(`/trpg/studio/bestiaries/${ID}`);
+    renderApp(`/trpg/studio/lorebooks/${ID}`);
 
-    await userEvent.click(await screen.findByRole('button', { name: '몬스터 더하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '항목 더하기' }));
     const dialog = within(await screen.findByRole('dialog'));
     await userEvent.type(dialog.getByLabelText('이름'), '수로 왕쥐');
-    await userEvent.selectOptions(dialog.getByLabelText('종류'), '짐승');
+    await userEvent.selectOptions(dialog.getByLabelText('종류'), '몬스터');
+    await userEvent.selectOptions(dialog.getByLabelText('몬스터의 타입'), '짐승');
     await userEvent.click(dialog.getByRole('checkbox', { name: /네임드/ }));
     await userEvent.click(dialog.getByRole('button', { name: '더하기' }));
 
     await vi.waitFor(() =>
-      expect(sent(seen, 'POST', `${BEAST}/${ID}/monsters`)[0]?.body).toEqual({ name: '수로 왕쥐', kind: 'beast', content: '', unique: true }),
+      expect(sent(seen, 'POST', `${LORE}/${ID}/entries`)[0]?.body).toEqual({
+        name: '수로 왕쥐',
+        kind: 'monster',
+        keywords: [],
+        content: '',
+        true_names: [],
+        monster_kind: 'beast',
+        unique: true,
+      }),
     );
+  });
+
+  it('몬스터가 아니면 타입과 네임드를 보내지 않는다', () => {
+    const draft = { ...newEntryDraft(), name: '종탑', kind: 'place' as const, monsterKind: 'beast' as const, unique: true };
+    expect(toEntryBody(draft)).toMatchObject({ monster_kind: null, unique: false });
+  });
+
+  it('예전 몬스터 모음의 주소는 같은 id 의 로어북으로 간다', async () => {
+    signedIn({
+      [`GET ${LORE}/${ID}`]: () => json(200, summary('수로의 것들')),
+      [`GET ${LORE}/${ID}/entries`]: () => json(200, []),
+    });
+    renderApp(`/trpg/studio/bestiaries/${ID}`);
+
+    expect(await screen.findByRole('heading', { name: '수로의 것들' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '항목 더하기' })).toBeInTheDocument();
   });
 });
 

@@ -41,7 +41,7 @@ export function WorldBasicsTab({ world }: { world: StoryWorldDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       actions={<DeleteWorldButton worldId={world.id} name={world.name} />}
     >
       <TextField label="이름" name="name" maxLength={NAME_MAX} value={draft.name} onChange={(event) => update({ name: event.target.value })} error={hints.name} />

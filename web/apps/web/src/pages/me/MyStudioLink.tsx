@@ -15,7 +15,7 @@ export function MyStudioLink() {
         </Link>
       </p>
       <p>
-        <Link to="/trpg/studio">재료와 시나리오 만들기(룰북, 세계관, 로어북, 몬스터 모음, 시나리오)</Link>
+        <Link to="/trpg/studio">재료와 시나리오 만들기(룰북, 세계관, 로어북, 시나리오)</Link>
       </p>
       <p>
         <Link to="/chat/studio/characters">chat 캐릭터 만들기</Link>

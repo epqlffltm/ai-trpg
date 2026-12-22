@@ -64,7 +64,7 @@ export function listingQuery(scenarioId: string) {
   });
 }
 
-/** 고를 수 있는 내 재료(룰북, 세계관, 로어북, 몬스터 모음). 최근에 만든 것부터 */
+/** 고를 수 있는 내 재료(룰북, 세계관, 로어북). 최근에 만든 것부터 */
 export function choicesQuery(kind: StudioKind) {
   return queryOptions({
     queryKey: [...assetListKey(kind), 'choices'],

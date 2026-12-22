@@ -14,6 +14,7 @@ import { addEffect, changeEffect, effectsHints, toEffects } from './effectsForm'
 import { addEnding, changeEnding, toEndingsBody, triggerTargets } from './endingsForm';
 import { addEvent, moveEventUp } from './eventsForm';
 import { sceneHint, setSceneImage, toggleSceneCast, toScene, EMPTY_SCENE } from './sceneForm';
+import { saveButton } from '../../../test/workspace';
 
 const WORLDS = '/api/v1/asset/worlds';
 const ID = '00000000-0000-4000-8000-0000000000f9';
@@ -123,7 +124,7 @@ describe('이벤트 탭', () => {
     await userEvent.selectOptions(form.getByLabelText('고백 전날의 선택지 1의 효과 1의 종류'), 'take_item');
     await userEvent.selectOptions(form.getByLabelText('고백 전날의 선택지 1의 효과 1의 대상'), 'flower');
     await userEvent.click(form.getByRole('button', { name: '고백 전날을(를) 위로' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const body = patches(seen)[0] as { events: Record<string, unknown>[] };
@@ -158,7 +159,7 @@ describe('엔딩 탭', () => {
     await userEvent.selectOptions(form.getByLabelText('혼자 남은 여름의 시작'), 'deadline');
     await userEvent.type(form.getByLabelText('혼자 남은 여름의 상황'), '방학이 끝났다.');
     await userEvent.type(form.getByLabelText('혼자 남은 여름의 힌트(선택)'), '아무에게도 마음을 열지 않는다');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const body = patches(seen)[0] as { endings: Record<string, unknown>[] };

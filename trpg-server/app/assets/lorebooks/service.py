@@ -17,8 +17,9 @@ from app.assets import service as assets
 from app.assets.copies import Copy, CopyOutcome, split_copied
 from app.assets.lorebooks import repository
 from app.assets.lorebooks.schemas import EntryCreate, EntryUpdate, LorebookCreate, LorebookUpdate
-from app.assets.models import LOREBOOK_MAX_ENTRIES, AssetType, Lorebook, LoreEntry
+from app.assets.models import LOREBOOK_MAX_ENTRIES, AssetType, Lorebook, LoreEntry, LoreKind
 from app.assets.service import AssetNotFoundError
+from app.engine.monster_kinds import MonsterKind
 
 
 class LorebookFullError(Exception):
@@ -65,16 +66,34 @@ async def delete_lorebook(session: AsyncSession, owner_id: uuid.UUID, lorebook_i
 # --- 항목 ---
 
 
+def settle_monster_fields(entry: LoreEntry) -> None:
+    """
+    몬스터 항목이면 타입을 채우고(없으면 기타), 아니면 타입과 네임드를 비운다.
+
+    종류를 몬스터에서 다른 것으로 바꾸거나 그 반대로 바꿔도 DB 의 조건(MONSTER_FIELDS_PAIRED)에 맞게 한다.
+    """
+    if entry.kind == LoreKind.MONSTER:
+        entry.monster_kind = entry.monster_kind or MonsterKind.OTHER
+        entry.unique = bool(entry.unique)
+    else:
+        entry.monster_kind = None
+        entry.unique = False
+
+
 def build_entry(lorebook_id: uuid.UUID, data: EntryCreate) -> LoreEntry:
     """입력에서 항목 객체를 만든다. 아직 저장하지 않는다."""
-    return LoreEntry(
+    entry = LoreEntry(
         lorebook_id=lorebook_id,
         name=data.name,
         keywords=data.keywords,
         content=data.content,
         kind=data.kind,
         true_names=data.true_names,
+        monster_kind=data.monster_kind,
+        unique=data.unique,
     )
+    settle_monster_fields(entry)
+    return entry
 
 
 def build_copied_entry(lorebook_id: uuid.UUID, copy: Copy[EntryCreate]) -> LoreEntry:
@@ -90,6 +109,7 @@ def apply_entry_changes(entry: LoreEntry, data: EntryUpdate) -> None:
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     for field, value in changes.items():
         setattr(entry, field, value)
+    settle_monster_fields(entry)
 
 
 async def get_entry(session: AsyncSession, lorebook_id: uuid.UUID, entry_id: uuid.UUID) -> LoreEntry:

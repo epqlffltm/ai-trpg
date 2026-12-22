@@ -113,7 +113,7 @@ async def test_the_same_place_twice_in_a_row_is_refused(client: AsyncClient, me:
     world = await roams.make_world(client, me)
     deep, drain = world['deep']['id'], world['drain']['id']
     sheet = {'monster_id': world['dog']['id'], 'sheet': make_sheet(max_hp=4)}
-    body = {'title': '수로', 'bestiary_ids': [world['bestiary']['id']], 'monster_sheets': [sheet]}
+    body = {'title': '수로', 'lorebook_ids': [world['monster_book']['id']], 'monster_sheets': [sheet]}
 
     for patrol in ([deep], [drain, drain], [drain, deep]):
         encounter = {'place_id': deep, 'monster_id': world['dog']['id'], 'count': 1, 'patrol': patrol}
@@ -133,8 +133,7 @@ async def test_a_patrol_place_must_be_in_the_lorebook(client: AsyncClient, me: d
         me,
         title='수로',
         rulebook_id=world['rulebook']['id'],
-        lorebook_ids=[world['lorebook']['id']],
-        bestiary_ids=[world['bestiary']['id']],
+        lorebook_ids=[world['lorebook']['id'], world['monster_book']['id']],
         openings=['물 떨어지는 소리가 난다.'],
         start_place=world['gate']['id'],
         monster_sheets=[sheet],

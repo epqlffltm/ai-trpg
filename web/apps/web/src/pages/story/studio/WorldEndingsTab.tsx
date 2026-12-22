@@ -33,6 +33,7 @@ import { SceneEditor } from './SceneEditor';
 import { useWorldSave } from './useWorldSave';
 import { labelOr } from './worldLabels';
 import { castCharactersQuery } from './worldQueries';
+import { LongHint } from '../../../components/LongHint';
 
 export function WorldEndingsTab({ world }: { world: StoryWorldDetail }) {
   const [endings, setEndings] = useState<EndingDraft[]>(() => endingDrafts(world));
@@ -49,11 +50,8 @@ export function WorldEndingsTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="엔딩" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasEndingsHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        고백, 기한, 이벤트 같은 시작이 일어나면 그 시작의 엔딩을 위에서부터 맞춰 보고 조건이 맞는 첫 엔딩을 고릅니다. 시작마다 조건이 빈 엔딩이 하나는 있어야 게시합니다.
-        못 본 엔딩은 이름 대신 "???"와 힌트가 보입니다.
-      </p>
+    <StudioForm label="엔딩" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasEndingsHints(hints)} onSubmit={submit}>
+      <LongHint lead="고백, 기한, 이벤트 같은 시작이 일어나면 그 시작의 엔딩을 위에서부터 맞춰 보고 조건이 맞는 첫 엔딩을 고릅니다.">시작마다 조건이 빈 엔딩이 하나는 있어야 게시합니다. 못 본 엔딩은 이름 대신 "???"와 힌트가 보입니다.</LongHint>
       {endings.length === 0 ? <p>아직 엔딩이 없습니다.</p> : null}
       <ol className="plain-list" aria-label="엔딩">
         {endings.map((ending, index) => (

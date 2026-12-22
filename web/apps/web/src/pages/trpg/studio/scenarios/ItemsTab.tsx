@@ -64,7 +64,7 @@ function MoneyForm({ scenario, rules, entries }: FormProps) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0 || Object.keys(stackHints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <CurrencyFields draft={currency} hints={hints} onChange={setCurrency} />
       <fieldset className="scenario-choices">

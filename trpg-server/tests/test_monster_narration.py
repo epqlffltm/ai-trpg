@@ -23,8 +23,8 @@ from httpx import AsyncClient
 from server_core.testing.tokens import SigningKey
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.scenarios.snapshot import Snapshot, read_snapshot
+from app.engine.monster_kinds import MonsterKind
 from app.engine.templates import SRD5
 from app.rounds import prompt
 from app.rounds.monster_scene import SceneMonster

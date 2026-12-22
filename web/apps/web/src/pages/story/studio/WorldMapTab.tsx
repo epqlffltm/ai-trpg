@@ -31,6 +31,7 @@ import {
   type WorldMapDraft,
   type WorldMapHints,
 } from './worldMapForm';
+import { LongHint } from '../../../components/LongHint';
 
 type Update = (change: (draft: WorldMapDraft) => WorldMapDraft) => void;
 
@@ -46,10 +47,8 @@ export function WorldMapTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="지도" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasWorldMapHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        이야기는 장소 사이를 길로 옮겨 다니고, 길에 걸리는 시간만큼 시각이 흐릅니다. 시작 장소는 진행 탭에서 고릅니다. 그림은 PNG, JPEG, WebP 를 10MB 까지 올리고, 저장해야 붙습니다.
-      </p>
+    <StudioForm label="지도" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasWorldMapHints(hints)} onSubmit={submit}>
+      <LongHint lead="이야기는 장소 사이를 길로 옮겨 다니고, 길에 걸리는 시간만큼 시각이 흐릅니다.">시작 장소는 진행 탭에서 고릅니다. 그림은 PNG, JPEG, WebP 를 10MB 까지 올리고, 저장해야 붙습니다.</LongHint>
       <PlacesSection world={world} draft={draft} hints={hints} update={update} />
       <PathsSection draft={draft} hints={hints} update={update} />
     </StudioForm>
