@@ -22,10 +22,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.models import MONSTER_MAX_ATTACKS
 from app.assets.scenarios.snapshot import SNAPSHOT_FORMAT, MonsterSnapshot, Snapshot, read_snapshot
 from app.assets.scenarios.upgrades import upgrade_from_22
+from app.engine.monster_kinds import MonsterKind
 from app.engine.ruleset import Ruleset
 from app.engine.sheet import Sheet
 from app.engine.templates import SRD5
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
+MONSTER_BOOKS_URL = f'{API_PREFIX}/lorebooks'
 TABLES_URL = f'{API_PREFIX}/tables'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
@@ -89,15 +89,15 @@ async def world(client: AsyncClient, me: dict[str, str]) -> dict:
     """장소 둘(늪 입구, 늪 한가운데), 일반 몹(늪 쥐)과 네임드 몹(늪의 왕)이 든 도감."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='늪')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='늪의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='늪의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'edge': await post(client, entries, me, name='늪 입구', kind='place'),
         'heart': await post(client, entries, me, name='늪 한가운데', kind='place'),
-        'rat': await post(client, monsters, me, name='늪 쥐', kind='beast'),
-        'king': await post(client, monsters, me, name='늪의 왕', kind='humanoid', unique=True),
+        'rat': await post(client, monsters, me, name='늪 쥐', kind='monster', monster_kind='beast'),
+        'king': await post(client, monsters, me, name='늪의 왕', kind='monster', monster_kind='humanoid', unique=True),
     }
 
 
@@ -117,8 +117,7 @@ async def create_scenario(client: AsyncClient, headers: dict[str, str], world: d
         'rulebook_id': rulebook['id'],
         'openings': ['안개가 낀다.'],
         'default_sheet': SHEET,
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'monster_sheets': [sheet_for(world['rat'], RAT_SHEET, [BITE]), sheet_for(world['king'], KING_SHEET, [SLAM])],
         'start_place': world['edge']['id'],
         'routes': [{'from_place': world['edge']['id'], 'to_place': world['heart']['id']}],
@@ -152,7 +151,7 @@ async def test_a_monster_is_ordinary_unless_marked_unique(client: AsyncClient, m
 
 
 async def test_unique_can_be_changed(client: AsyncClient, me: dict[str, str], world: dict):
-    url = f'{BESTIARIES_URL}/{world["bestiary"]["id"]}/monsters/{world["rat"]["id"]}'
+    url = f'{MONSTER_BOOKS_URL}/{world["monster_book"]["id"]}/entries/{world["rat"]["id"]}'
 
     changed = await client.patch(url, json={'unique': True}, headers=me)
     kept = await client.patch(url, json={'unique': None, 'name': '큰 늪 쥐'}, headers=me)

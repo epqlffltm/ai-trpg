@@ -19,7 +19,7 @@ class Copy[Data]:
     복사할 줄 하나. data 는 그 줄을 만들 입력(EntryCreate, MonsterCreate)이다.
 
     reference_id 는 고른 줄의 id 다. 이미 복사해 두어 건너뛴 줄을 알릴 때 쓴다.
-    source, key 는 출처다. 같은 출처를 한 로어북(도감)에 두 번 넣지 않는다.
+    source, key 는 출처다. 같은 출처를 한 로어북에 두 번 넣지 않는다.
     """
 
     reference_id: uuid.UUID

@@ -1,7 +1,6 @@
 // web/apps/web/src/pages/story/studio/worldPublishText.ts
 // 세계관의 게시를 막는 것(problems)과 알리는 것(warnings)을 글로. 막는 것은 고칠 탭도 가리킨다. 순수한 함수다.
 // 이름은 asset-server/app/worlds/publishing.py 의 Problem, Warning 이다. 모르는 이름은 이름을 그대로 보인다.
-// JSON 으로 세계관 넣기(import)도 같은 글을 쓴다.
 
 import type { WorldTab } from './worldTabs';
 

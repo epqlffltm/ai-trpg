@@ -14,6 +14,7 @@ import { ME, RULES } from '../../../../test/tableFixtures';
 import { charactersDraft, charactersHints, hpFormulaText, toCharactersBody, toggleMode } from './charactersForm';
 import { pregenDraft, pregenHints, toPregen } from './pregenForm';
 import { sheetDraft, sheetHints, toSheet } from './sheetForm';
+import { saveButton } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -87,7 +88,7 @@ describe('캐릭터 탭', () => {
 
     const sheet = within(form.getByRole('group', { name: /기본 시트/ }));
     await userEvent.type(sheet.getByRole('textbox', { name: '근력' }), '12');
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.type(sheet.getByRole('textbox', { name: '민첩' }), '12');
     await userEvent.type(sheet.getByRole('textbox', { name: '건강' }), '19');
     await userEvent.type(sheet.getByRole('textbox', { name: '최대 HP' }), '10');
@@ -98,7 +99,7 @@ describe('캐릭터 탭', () => {
     await userEvent.type(form.getByRole('textbox', { name: '상한' }), '20');
     expect(form.getByRole('radio', { name: /받는 사람 수로 나눔/ })).toBeChecked();
     await userEvent.click(form.getByRole('radio', { name: /각자 다 받음/ }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
     expect(patches(seen)[0]).toEqual({
@@ -157,7 +158,8 @@ describe('캐릭터 탭', () => {
     expect(await panel.findByText(/룰북을 고르기 전에는 시트를 적을 수 없습니다/)).toBeInTheDocument();
     const form = within(panel.getByRole('form', { name: '캐릭터' }));
     expect(form.queryByRole('group', { name: /기본 시트/ })).toBeNull();
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.selectOptions(form.getByRole('combobox', { name: '최소' }), '2');
+    await userEvent.click(saveButton());
     await vi.waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]).not.toHaveProperty('default_sheet');
 

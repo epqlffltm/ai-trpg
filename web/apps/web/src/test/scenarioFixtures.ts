@@ -16,7 +16,6 @@ export function scenarioDetail(extra: Record<string, unknown> = {}) {
     rulebook_id: null,
     world_id: null,
     lorebook_ids: [],
-    bestiary_ids: [],
     openings: [],
     recommended_players: { min: 1, max: 4 },
     pregens: [],

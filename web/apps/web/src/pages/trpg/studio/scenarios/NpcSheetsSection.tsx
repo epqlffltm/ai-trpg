@@ -27,7 +27,7 @@ import {
 import { SheetFields } from './SheetFields';
 import { MAX_CARRIED_EQUIPMENT, MAX_CARRIED_INVENTORY } from './stacksForm';
 import { StacksEditor } from './StacksEditor';
-import { monsterNameOf, type MonsterChoice } from './useBestiaryMonsters';
+import { monsterNameOf, type MonsterChoice } from './useLoreMonsters';
 import type { EntryChoice } from './useLoreEntries';
 import { useScenarioSave } from './useScenarioSave';
 

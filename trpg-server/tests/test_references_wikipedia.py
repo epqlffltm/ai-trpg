@@ -5,7 +5,7 @@
 
 보는 것.
   - 자료와 종류: 위키백과의 줄(topic)이 DB 에 들어간다(CHECK 제약).
-  - 복사하지 않는다: 찾기에 나오지 않고, 로어북·도감으로 복사하면 422 not_copyable 이며 하나도 넣지 않는다.
+  - 복사하지 않는다: 찾기에 나오지 않고, 로어북으로 복사하면 422 not_copyable 이며 하나도 넣지 않는다.
   - 프롬프트: [상식] 으로 보이고, 그 줄이 있을 때만 실제 세계를 쓰지 않는다는 말이 붙는다.
   - 출처 표시: 자료마다 하나다.
 """
@@ -29,7 +29,6 @@ from server_core.testing.tokens import SigningKey, make_access_claims, make_toke
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assets.bestiaries.models import Monster
 from app.assets.models import LoreEntry
 from app.main import API_PREFIX
 from app.references.copying import NotCopyableError, check_copyable
@@ -40,7 +39,6 @@ from app.rounds.narrator import ReferenceNote
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
 REFERENCES_URL = f'{API_PREFIX}/references'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
 
 CARRACK = ReferenceRecord(
     key='ko/캐럭',
@@ -172,19 +170,3 @@ async def test_wikipedia_is_not_copied_into_a_lorebook(
     assert response.json()['keys'] == ['ko/캐럭']
     # 함께 고른 SRD 의 줄도 넣지 않는다
     assert await count(session, LoreEntry) == 0
-
-
-@pytest.mark.usefixtures('clean_tables')
-async def test_wikipedia_is_not_copied_into_a_bestiary(
-    client: AsyncClient, my_headers: dict, ids: dict[str, uuid.UUID], session: AsyncSession
-):
-    bestiary = await make_asset(client, my_headers, BESTIARIES_URL)
-
-    response = await copy(
-        client, my_headers, f'{BESTIARIES_URL}/{bestiary}/monsters/copies', ids['monsters/wolf'], ids['ko/캐럭']
-    )
-
-    # 몬스터가 아니라는 것보다 복사할 수 없다는 것이 먼저다
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, response.text
-    assert response.json()['code'] == 'not_copyable'
-    assert await count(session, Monster) == 0

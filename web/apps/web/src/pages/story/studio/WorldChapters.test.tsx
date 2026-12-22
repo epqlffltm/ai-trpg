@@ -12,6 +12,7 @@ import { renderApp } from '../../../test/renderApp';
 import { addChapter, changeChapter, chaptersHints, hasChaptersHints, loreChoices, loreKey, moveChapterUp, toChaptersBody, toggleOpen, type ChapterDraft } from './chaptersForm';
 import { addCondition, changeCondition, type ConditionChoices } from './conditionsForm';
 import { worldProblemLine, worldWarningText } from './worldPublishText';
+import { saveButton } from '../../../test/workspace';
 
 const WORLDS = '/api/v1/asset/worlds';
 const ID = '00000000-0000-4000-8000-0000000000fa';
@@ -104,7 +105,7 @@ describe('장 탭', () => {
     await userEvent.click(form.getByLabelText('축제: 광장'));
     await userEvent.click(form.getByLabelText('축제: 소나기'));
     await userEvent.click(await form.findByLabelText('축제: 제국: 가나폴리아'));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const body = patches(seen)[0] as { chapters: Record<string, unknown>[] };

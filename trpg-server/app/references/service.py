@@ -1,9 +1,9 @@
 # trpg-server/app/references/service.py
 
 """
-참고 자료를 찾고, 고른 줄을 내 로어북과 도감으로 복사한다(#482 4단계).
+참고 자료를 찾고, 고른 줄을 내 로어북으로 복사한다(#482 4단계).
 
-옮기는 규칙은 app/references/copying.py, 넣는 규칙(주인, 잠금, 상한, 건너뛰기)은 로어북과 도감의 서비스가 맡는다.
+옮기는 규칙은 app/references/copying.py, 넣는 규칙(주인, 잠금, 상한, 건너뛰기)은 로어북의 서비스가 맡는다.
 여기는 줄을 읽어 둘을 잇는다.
 """
 
@@ -14,18 +14,16 @@ from reference_core.records import COPYABLE_SOURCES, ReferenceKind, StoredRefere
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.assets import service as assets
-from app.assets.bestiaries import repository as monsters
-from app.assets.bestiaries import service as bestiaries
-from app.assets.bestiaries.models import Monster
 from app.assets.copies import CopiedFrom, CopyOutcome
+from app.assets.lorebooks import repository as lore_entries
 from app.assets.lorebooks import service as lorebooks
-from app.assets.models import LoreEntry, Rulebook, Scenario
+from app.assets.models import LoreEntry, LoreKind, Rulebook, Scenario
 from app.assets.scenarios import service as scenarios
 from app.assets.scenarios.schemas import MonsterSheet
 from app.assets.service import AssetNotFoundError
 from app.engine.ruleset import Ruleset
 from app.references import repository
-from app.references.copying import check_copyable, check_monsters, entry_copy, monster_copy
+from app.references.copying import check_copyable, entry_copy
 from app.references.sheets import Proposal, propose
 
 
@@ -75,7 +73,7 @@ async def copy_to_lorebook(
     session: AsyncSession, owner_id: uuid.UUID, lorebook_id: uuid.UUID, ids: Sequence[uuid.UUID]
 ) -> CopyOutcome[LoreEntry]:
     """
-    고른 줄들을 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 종족 항목이다.
+    고른 줄들을 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 몬스터 항목이다.
 
     복사할 수 없는 자료의 줄이 있으면 NotCopyableError 다(하나도 넣지 않는다).
     """
@@ -83,21 +81,6 @@ async def copy_to_lorebook(
     check_copyable(references)
     copies = [entry_copy(reference) for reference in references]
     return await lorebooks.add_copied_entries(session, owner_id, lorebook_id, copies)
-
-
-async def copy_to_bestiary(
-    session: AsyncSession, owner_id: uuid.UUID, bestiary_id: uuid.UUID, ids: Sequence[uuid.UUID]
-) -> CopyOutcome[Monster]:
-    """
-    고른 줄들을 자기 도감의 몬스터로 복사한다. 몬스터가 아닌 줄이 있으면 NotAMonsterError 다.
-
-    복사할 수 없는 자료의 줄이 있으면 먼저 NotCopyableError 다.
-    """
-    references = await find_references(session, ids)
-    check_copyable(references)
-    check_monsters(references)
-    copies = [monster_copy(reference) for reference in references]
-    return await bestiaries.add_copied_monsters(session, owner_id, bestiary_id, copies)
 
 
 async def scenario_ruleset(session: AsyncSession, owner_id: uuid.UUID, scenario: Scenario) -> Ruleset:
@@ -108,16 +91,20 @@ async def scenario_ruleset(session: AsyncSession, owner_id: uuid.UUID, scenario:
     return Ruleset.model_validate(rulebook.rules)
 
 
-async def scenario_monster(session: AsyncSession, scenario: Scenario, monster_id: uuid.UUID) -> Monster:
-    """시나리오에 붙인 도감의 몬스터 하나. 없으면 AssetNotFoundError 다(시트는 붙인 도감의 몬스터에만 적는다)."""
-    for bestiary_id in scenario.bestiary_ids:
-        monster = await monsters.find_monster(session, bestiary_id, monster_id)
-        if monster is not None:
-            return monster
+async def scenario_monster(session: AsyncSession, scenario: Scenario, monster_id: uuid.UUID) -> LoreEntry:
+    """
+    시나리오에 붙인 로어북의 몬스터 항목 하나. 없으면 AssetNotFoundError 다.
+
+    시트는 붙인 로어북의 몬스터 항목에만 적는다. 몬스터가 아닌 항목도 없는 것으로 본다.
+    """
+    for lorebook_id in scenario.lorebook_ids:
+        entry = await lore_entries.find_entry(session, lorebook_id, monster_id)
+        if entry is not None and entry.kind == LoreKind.MONSTER:
+            return entry
     raise AssetNotFoundError
 
 
-async def source_of(session: AsyncSession, monster: Monster) -> StoredReference:
+async def source_of(session: AsyncSession, monster: LoreEntry) -> StoredReference:
     """몬스터를 복사해 온 참고 자료. 복사한 것이 아니거나 그 줄이 이제 없으면 NotCopiedError 다."""
     if monster.copied_source is None or monster.copied_key is None:
         raise NotCopiedError
@@ -138,7 +125,7 @@ async def propose_monster_sheet(
     """
     자기 시나리오의 몬스터 하나에 시트를 제안한다. 저장하지 않는다.
 
-    시나리오가 없거나 남의 것이면, 몬스터가 붙인 도감에 없으면 AssetNotFoundError,
+    시나리오가 없거나 남의 것이면, 몬스터가 붙인 로어북의 몬스터 항목이 아니면 AssetNotFoundError,
     룰북이 없으면 NoRulebookError, 복사한 몬스터가 아니면 NotCopiedError,
     규칙에 SRD 의 능력치가 없으면 RulesNotSrdError.
     """

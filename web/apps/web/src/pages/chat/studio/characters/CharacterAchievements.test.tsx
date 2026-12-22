@@ -25,6 +25,7 @@ import {
   type AchievementDraft,
 } from './achievementsForm';
 import { problemLine } from './publishProblems';
+import { saveButton } from '../../../../test/workspace';
 
 const CHARACTERS = '/api/v1/asset/characters';
 const ID = '00000000-0000-4000-8000-0000000000e9';
@@ -114,7 +115,7 @@ describe('캐릭터의 업적 탭', () => {
     const form = await screen.findByRole('form', { name: '업적' });
     expect(within(form).getByText('아직 업적이 없습니다.')).toBeInTheDocument();
     await userEvent.click(within(form).getByRole('button', { name: '업적 더하기' }));
-    expect(within(form).getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     expect(within(form).getByText('이름을 적어 주세요.')).toBeInTheDocument();
     expect(within(form).getByText('대상을 골라 주세요.')).toBeInTheDocument();
 
@@ -138,7 +139,7 @@ describe('캐릭터의 업적 탭', () => {
     await userEvent.clear(held);
     await userEvent.type(held, '3');
     await userEvent.selectOptions(within(form).getByLabelText(`${label}의 맞추는 법`), 'any');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(patches(seen)).toEqual([
@@ -178,11 +179,11 @@ describe('캐릭터의 업적 탭', () => {
 
     await userEvent.click(within(form).getByRole('button', { name: '단골의 조건 1 지우기' }));
     expect(within(form).getByText('받는 조건을 하나 이상 적어 주세요.')).toBeInTheDocument();
-    expect(within(form).getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.click(within(form).getByRole('button', { name: '단골에 조건 더하기' }));
     await userEvent.selectOptions(within(form).getByLabelText('단골의 조건 1의 종류'), 'affection_stage');
     await userEvent.selectOptions(within(form).getByLabelText('단골의 조건 1의 대상'), '연인');
-    await userEvent.click(within(form).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
     expect(patches(seen)).toEqual([

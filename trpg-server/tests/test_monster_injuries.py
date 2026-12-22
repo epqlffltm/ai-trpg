@@ -27,11 +27,11 @@ from fastapi import FastAPI, status
 from httpx import AsyncClient
 from pydantic import ValidationError
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.scenarios.schemas import MonsterSheet
 from app.assets.scenarios.snapshot import MonsterSnapshot
 from app.assets.scenarios.upgrades import UPGRADES, upgrade_from_60
 from app.engine.dice import ScriptedDice
+from app.engine.monster_kinds import MonsterKind
 from app.engine.sheet import Sheet
 from app.engine.templates import SRD5, Template, from_template
 from app.rounds.cast import Scene
@@ -45,8 +45,8 @@ from app.tables.monsters import immunities
 from tests.narration_model import asset_body
 from tests.sheets import SHEET, make_sheet
 from tests.test_monster_combat import (
-    BESTIARIES_URL,
     LOREBOOKS_URL,
+    MONSTER_BOOKS_URL,
     NO_INJURY,
     PASS,
     RULEBOOKS_URL,
@@ -111,10 +111,12 @@ async def make_scenario(client: AsyncClient, me: dict[str, str], rulebook_fields
     """쥐와 해골이 있는 입구의 시나리오. 아직 게시하지 않는다."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     gate = await post(client, f'{LOREBOOKS_URL}/{lorebook["id"]}/entries', me, name='수로 입구', kind='place')
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
-    rat = await post(client, monsters, me, name='수로 쥐', kind='beast', content='개만 한 쥐')
-    skeleton = await post(client, monsters, me, name='해골 병사', kind='undead', content='녹슨 창을 든 해골')
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
+    rat = await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast', content='개만 한 쥐')
+    skeleton = await post(
+        client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead', content='녹슨 창을 든 해골'
+    )
     rulebook = await post(client, RULEBOOKS_URL, me, title='룰북', **(rulebook_fields or {}))
     return await post(
         client,
@@ -122,8 +124,7 @@ async def make_scenario(client: AsyncClient, me: dict[str, str], rulebook_fields
         me,
         title='지하 수로',
         rulebook_id=rulebook['id'],
-        lorebook_ids=[lorebook['id']],
-        bestiary_ids=[bestiary['id']],
+        lorebook_ids=[lorebook['id'], monster_book['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=SHEET,
         monster_sheets=[

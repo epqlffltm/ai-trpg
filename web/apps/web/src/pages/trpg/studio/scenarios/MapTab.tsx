@@ -53,7 +53,7 @@ function StartForm({ scenario, places }: { scenario: ScenarioDetail; places: Ent
   }
 
   return (
-    <ScenarioForm label="지도" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={() => void submit()}>
+    <ScenarioForm label="지도" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={submit}>
       <SelectField
         label="시작 장소"
         value={start}

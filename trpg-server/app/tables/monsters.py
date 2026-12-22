@@ -22,11 +22,11 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.scenarios.snapshot import MonsterSnapshot, Snapshot, monster_of
 from app.engine import health
 from app.engine.dice import Dice
 from app.engine.health import Change, ChangeKind, Nature
+from app.engine.monster_kinds import MonsterKind
 from app.engine.ruleset import Magnitude, Ruleset
 from app.tables.models import NpcStatus, TableMonster
 

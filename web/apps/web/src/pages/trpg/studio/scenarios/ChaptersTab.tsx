@@ -34,6 +34,7 @@ import { mapPlaces } from './placesForm';
 import { useConditionTargets } from './useConditionTargets';
 import type { EntryChoice } from './useLoreEntries';
 import { useScenarioSave } from './useScenarioSave';
+import { LongHint } from '../../../../components/LongHint';
 
 type Props = { scenario: ScenarioDetail };
 
@@ -61,11 +62,7 @@ export function ChaptersTab({ scenario }: Props) {
           ({chapters.length} / {MAX_CHAPTERS})
         </span>
       </h2>
-      <p className="hint">
-        이야기를 장으로 나눕니다. 테이블은 첫 장에서 시작하고, 다음 장의 넘어오는 조건이 채워지면 라운드가 닫힐 때 엔진이 한 장씩 넘깁니다. 장마다 앞의 장을 고르면 갈림길로
-        갈라지고 다시 모입니다. 장이 여는 장소와 퀘스트는 그 장이 오기 전까지 닫혀 있고, 고르지 않은 갈림길의 장이 여는 것은 그 테이블에서 계속 닫혀 있습니다. 어느 장에도 적지
-        않은 것은 처음부터 열려 있습니다. 창에서 저장하면 바로 저장됩니다.
-      </p>
+      <LongHint lead="이야기를 장으로 나눕니다.">테이블은 첫 장에서 시작하고, 다음 장의 넘어오는 조건이 채워지면 라운드가 닫힐 때 엔진이 한 장씩 넘깁니다. 장마다 앞의 장을 고르면 갈림길로 갈라지고 다시 모입니다. 장이 여는 장소와 퀘스트는 그 장이 오기 전까지 닫혀 있고, 고르지 않은 갈림길의 장이 여는 것은 그 테이블에서 계속 닫혀 있습니다. 어느 장에도 적지 않은 것은 처음부터 열려 있습니다. 창에서 저장하면 바로 저장됩니다.</LongHint>
       {failed ? <Notice tone="error">로어북의 항목을 불러오지 못했습니다. 이름이 보이지 않을 수 있습니다.</Notice> : null}
       <ProblemNotice problem={saving.problem} />
       {chapters.length === 0 ? <p className="hint">장이 없습니다. 장이 없으면 모든 것이 처음부터 열려 있습니다.</p> : null}

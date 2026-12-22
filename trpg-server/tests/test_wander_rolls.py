@@ -50,7 +50,7 @@ post = turns.post
 table_url = turns.table_url
 load_dice = turns.load_dice
 LOREBOOKS_URL = turns.LOREBOOKS_URL
-BESTIARIES_URL = turns.BESTIARIES_URL
+MONSTER_BOOKS_URL = turns.MONSTER_BOOKS_URL
 RULEBOOKS_URL = turns.RULEBOOKS_URL
 SCENARIOS_URL = turns.SCENARIOS_URL
 TABLES_URL = turns.TABLES_URL
@@ -64,16 +64,16 @@ async def world(client: AsyncClient, me: dict) -> dict:
     """장소 셋(수로 입구, 깊은 수로, 우물)과 몬스터 둘(쥐, 해골)."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, entries, me, name='수로 입구', kind='place'),
         'deep': await post(client, entries, me, name='깊은 수로', kind='place'),
         'well': await post(client, entries, me, name='우물', kind='place'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead'),
+        'rat': await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast'),
+        'skeleton': await post(client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead'),
     }
 
 
@@ -96,8 +96,7 @@ async def start(client: AsyncClient, me: dict, world: dict, wanders: list[dict],
     body = {
         'title': '지하 수로',
         'rulebook_id': rulebook['id'],
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'openings': ['물 떨어지는 소리가 난다.'],
         'default_sheet': SHEET,
         'monster_sheets': [

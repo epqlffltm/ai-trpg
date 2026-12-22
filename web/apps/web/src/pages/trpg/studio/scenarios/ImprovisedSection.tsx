@@ -8,6 +8,7 @@ import type { ScenarioDetail } from '../../../../api/types';
 import { ProblemNotice } from '../../../../components/ProblemNotice';
 import { improvisedHint, improvisedLine, IMPROVISED_MAX, toImprovised } from './improvisedForm';
 import { useScenarioSave } from './useScenarioSave';
+import { LongHint } from '../../../../components/LongHint';
 
 type Props = { scenario: ScenarioDetail };
 
@@ -30,9 +31,7 @@ export function ImprovisedSection({ scenario }: Props) {
       <h2 id="improvised-heading">
         즉흥 조우 <span className="hint">({improvisedLine(scenario.improvised_encounters)})</span>
       </h2>
-      <p className="hint">
-        이야기의 흐름에 맞으면 서술하는 AI 가 무작위 조우 표에서 몬스터의 등장을 고를 수 있습니다. 고를 수 있는 것은 일행이 선 장소의 표에 적힌 몬스터와 마리 수뿐이고, 받아들일지는 게임이 정합니다. 한 라운드에 한 번, 테이블 하나에 정한 횟수까지입니다. 0 이면 꺼집니다.
-      </p>
+      <LongHint lead="이야기의 흐름에 맞으면 서술하는 AI 가 무작위 조우 표에서 몬스터의 등장을 고를 수 있습니다.">고를 수 있는 것은 일행이 선 장소의 표에 적힌 몬스터와 마리 수뿐이고, 받아들일지는 게임이 정합니다. 한 라운드에 한 번, 테이블 하나에 정한 횟수까지입니다. 0 이면 꺼집니다.</LongHint>
       {scenario.wanders.length === 0 ? <p className="hint">무작위 조우 표가 없으면 켜도 고를 몬스터가 없습니다.</p> : null}
       <form onSubmit={submit} noValidate aria-label="즉흥 조우">
         <ProblemNotice problem={saving.problem} />

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REFRESH_PATH } from '../../../api/refresh';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../../test/fakeFetch';
 import { renderApp } from '../../../test/renderApp';
+import { saveButton } from '../../../test/workspace';
 
 const WORLDS = '/api/v1/asset/worlds';
 const ID = '00000000-0000-4000-8000-0000000000f7';
@@ -126,7 +127,7 @@ describe('세계관 만들기', () => {
     const basics = await screen.findByRole('form', { name: '기본' });
     await userEvent.type(within(basics).getByLabelText('태그(쉼표로 나눈다)'), '학원, 청춘, 학원');
     await userEvent.selectOptions(within(basics).getByLabelText('장르'), '로맨스');
-    await userEvent.click(within(basics).getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     await waitFor(() =>
       expect(patches(seen)).toEqual([{ name: '여름 학교', genre: 'romance', tags: ['학원', '청춘'], rating: 'all', visibility: 'private', image_id: null }]),
     );
@@ -142,7 +143,7 @@ describe('세계관 만들기', () => {
     await userEvent.type(form.getByLabelText('시간대 3의 이름'), '새벽');
     await userEvent.type(form.getByLabelText('시간대 3의 시작 시각(시)'), '5');
     expect(form.getByText('시작 시각은 앞의 시간대보다 늦어야 합니다.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.click(form.getByRole('button', { name: '시간대 3 지우기' }));
 
     await userEvent.type(form.getByLabelText('기한(날 수, 비우면 없음)'), '30');
@@ -152,7 +153,7 @@ describe('세계관 만들기', () => {
     await userEvent.selectOptions(form.getByLabelText('시작 장소'), 'park');
     await userEvent.click(form.getByRole('button', { name: '소지품 더하기' }));
     await userEvent.selectOptions(form.getByLabelText('소지품 1의 물건'), 'flower');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     await waitFor(() =>
       expect(patches(seen)).toEqual([
         {
@@ -182,7 +183,7 @@ describe('세계관 만들기', () => {
     await userEvent.selectOptions(form.getByLabelText('길 1의 한쪽'), 'park');
     const school = within(form.getByLabelText('길 1의 다른 쪽')).getByRole('option', { name: '학교' }) as HTMLOptionElement;
     await userEvent.selectOptions(form.getByLabelText('길 1의 다른 쪽'), school.value);
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const first = patches(seen)[0] as { places: { id: string; name: string; backgrounds: Record<string, string> }[]; paths: unknown[]; start_place?: unknown };
     expect(first.places.map((place) => place.name)).toEqual(['공원', '학교']);
@@ -192,7 +193,7 @@ describe('세계관 만들기', () => {
     expect(await screen.findByText('시작 장소에서 길로 닿지 않는 장소가 있습니다.')).toBeInTheDocument();
 
     await userEvent.click(form.getByRole('button', { name: '장소 1 지우기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     await waitFor(() => expect(patches(seen)).toHaveLength(2));
     expect(patches(seen)[1]).toMatchObject({ paths: [], start_place: null });
   });
@@ -207,7 +208,7 @@ describe('세계관 만들기', () => {
     await userEvent.click(form.getByRole('button', { name: '물건 더하기' }));
     await userEvent.type(form.getByLabelText('물건 1의 이름'), '편지');
     await userEvent.click(form.getByLabelText('쓰면 하나 없어진다'));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect(patches(seen)[0]).toMatchObject({ items: [{ name: '편지', description: '', consumable: true, image_id: null }], start_items: [] });
   });

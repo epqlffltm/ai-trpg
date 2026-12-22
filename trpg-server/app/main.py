@@ -44,8 +44,6 @@ from app.ai_log import retention
 from app.api import me, readiness
 from app.asset_server.client import AssetClient, ImageRejectedError
 from app.asset_server.client import AssetUnavailableError as AssetServerUnavailableError
-from app.assets.bestiaries import router as bestiaries
-from app.assets.bestiaries.service import BestiaryFullError
 from app.assets.campaigns import router as campaigns
 from app.assets.lorebooks import router as lorebooks
 from app.assets.lorebooks.service import LorebookFullError
@@ -104,7 +102,7 @@ from app.realtime.shutdown import closing_on_exit
 from app.realtime.signals import session_info
 from app.realtime.signing import signer_from
 from app.references import router as references
-from app.references.copying import NotAMonsterError, NotCopyableError
+from app.references.copying import NotCopyableError
 from app.references.retrieval import ReferenceRetriever
 from app.references.service import NoRulebookError, NotCopiedError, ReferenceNotFoundError
 from app.references.sheets import RulesNotSrdError
@@ -388,7 +386,6 @@ def create_app(
     app.include_router(rulebooks.router, prefix=API_PREFIX)
     app.include_router(scenarios.router, prefix=API_PREFIX)
     app.include_router(lorebooks.router, prefix=API_PREFIX)
-    app.include_router(bestiaries.router, prefix=API_PREFIX)
     app.include_router(campaigns.router, prefix=API_PREFIX)
     app.include_router(references.router, prefix=API_PREFIX)
     app.include_router(listings.owner_router, prefix=API_PREFIX)
@@ -434,9 +431,7 @@ def create_app(
     add_error_handler(app, RulesInvalidError, rulebooks.handle_rules_invalid)
     add_error_handler(app, RecommendedModelError, scenarios.handle_recommended_model)
     add_error_handler(app, LorebookFullError, lorebooks.handle_lorebook_full)
-    add_error_handler(app, BestiaryFullError, bestiaries.handle_bestiary_full)
     add_error_handler(app, ReferenceNotFoundError, references.handle_reference_not_found)
-    add_error_handler(app, NotAMonsterError, references.handle_not_a_monster)
     add_error_handler(app, NotCopyableError, references.handle_not_copyable)
     add_error_handler(app, NoRulebookError, references.handle_no_rulebook)
     add_error_handler(app, NotCopiedError, references.handle_not_copied)

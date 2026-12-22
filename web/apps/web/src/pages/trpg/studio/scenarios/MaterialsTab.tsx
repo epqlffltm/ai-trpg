@@ -1,6 +1,6 @@
 // web/apps/web/src/pages/trpg/studio/scenarios/MaterialsTab.tsx
-// 시나리오의 재료 탭(B9): 내 룰북, 세계관, 로어북, 몬스터 모음 가운데서 고른다. 남의 재료는 고를 거리에 없다.
-// 룰북은 게시할 때 꼭 있어야 한다. 로어북이나 몬스터 모음을 떼면 그것을 가리키던 규칙이 게시 점검에 문제로 나온다.
+// 시나리오의 재료 탭(B9): 내 룰북, 세계관, 로어북 가운데서 고른다. 남의 재료는 고를 거리에 없다.
+// 룰북은 게시할 때 꼭 있어야 한다. 로어북을 떼면 그것을 가리키던 규칙이 게시 점검에 문제로 나온다. 몬스터도 로어북의 항목이다(F9).
 
 import { Checkbox, SelectField } from '@ai-trpg/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { Link } from 'react-router';
 import type { StudioKind } from '../../../../api/studio';
 import type { ScenarioDetail } from '../../../../api/types';
 import { kindText, studioNewPath } from '../studioKinds';
-import { MAX_BESTIARIES, MAX_LOREBOOKS, materialsDraft, toggleId, toMaterialsBody, withChosen, type MaterialsDraft } from './materialsForm';
+import { MAX_LOREBOOKS, materialsDraft, toggleId, toMaterialsBody, withChosen, type MaterialsDraft } from './materialsForm';
 import { ScenarioForm } from './ScenarioForm';
 import { choicesQuery } from './scenarioQueries';
 import { useScenarioSave } from './useScenarioSave';
@@ -24,8 +24,8 @@ export function MaterialsTab({ scenario }: { scenario: ScenarioDetail }) {
   }
 
   return (
-    <ScenarioForm label="재료" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={() => void submit()}>
-      <p className="hint">내가 만든 재료에서 고릅니다. 로어북이나 몬스터 모음을 떼면 그 안의 것을 가리키던 규칙이 게시 점검에 문제로 나옵니다.</p>
+    <ScenarioForm label="재료" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={submit}>
+      <p className="hint">내가 만든 재료에서 고릅니다. 몬스터는 로어북의 몬스터 항목입니다.</p>
       <OneChoice
         kind="rulebooks"
         value={draft.rulebookId}
@@ -43,12 +43,6 @@ export function MaterialsTab({ scenario }: { scenario: ScenarioDetail }) {
         chosen={draft.lorebookIds}
         max={MAX_LOREBOOKS}
         onToggle={(id) => setDraft((current) => ({ ...current, lorebookIds: toggleId(current.lorebookIds, id, MAX_LOREBOOKS) }))}
-      />
-      <ManyChoices
-        kind="bestiaries"
-        chosen={draft.bestiaryIds}
-        max={MAX_BESTIARIES}
-        onToggle={(id) => setDraft((current) => ({ ...current, bestiaryIds: toggleId(current.bestiaryIds, id, MAX_BESTIARIES) }))}
       />
     </ScenarioForm>
   );
@@ -84,7 +78,7 @@ function OneChoice({ kind, value, onChange, hint }: OneProps) {
 
 type ManyProps = { kind: StudioKind; chosen: string[]; max: number; onToggle: (id: string) => void };
 
-/** 여럿을 고르는 재료(로어북, 몬스터 모음). 가득 차면 고르지 않은 것을 끈다 */
+/** 여럿을 고르는 재료(로어북). 가득 차면 고르지 않은 것을 끈다 */
 function ManyChoices({ kind, chosen, max, onToggle }: ManyProps) {
   const choices = useQuery(choicesQuery(kind));
   const text = kindText(kind);

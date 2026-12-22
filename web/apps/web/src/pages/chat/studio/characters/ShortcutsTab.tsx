@@ -27,7 +27,7 @@ export function ShortcutsTab({ character }: { character: AssetCharacterDetail })
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">
         대화에서 /이름 으로 부르면 본문이 그 턴의 말 끝에 붙어 모델에 갑니다(예: /일기). 이 캐릭터와의 대화에서만 쓰고, 게시해야 대화에 들어갑니다. 같은

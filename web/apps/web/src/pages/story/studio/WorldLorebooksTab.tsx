@@ -32,7 +32,7 @@ export function WorldLorebooksTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="로어북" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={() => void submit()}>
+    <StudioForm label="로어북" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={false} onSubmit={submit}>
       <p className="hint">
         이야기에서 키워드가 나오면 모델이 붙인 로어북의 항목을 읽습니다. 위의 로어북부터 읽습니다. 세계관을 게시할 때 로어북마다 마지막으로 게시한 판이
         들어갑니다. <Link to={LOREBOOKS_PATH}>내 로어북</Link>

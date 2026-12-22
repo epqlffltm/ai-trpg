@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/trpg/studio/collection/CollectionEditor.tsx
-// 묶음 재료(로어북, 몬스터 모음)의 제목과 소개 입력. 만들기와 고치기가 함께 쓴다. 보내기는 쓰는 쪽(onSubmit)이 맡는다.
+// 묶음 재료(로어북, 캠페인)의 제목과 소개 입력. 만들기와 고치기가 함께 쓴다. 보내기는 쓰는 쪽(onSubmit)이 맡는다.
 
 import { Button, TextField } from '@ai-trpg/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -10,7 +10,7 @@ import { DESCRIPTION_MAX, TITLE_MAX } from '../rulebooks/rulebookForm';
 import { collectionHints, type CollectionDraft } from './collectionForm';
 
 type Props = {
-  /** 폼의 이름(로어북, 몬스터 모음) */
+  /** 폼의 이름(로어북, 캠페인) */
   label: string;
   initial: CollectionDraft;
   submitLabel: string;

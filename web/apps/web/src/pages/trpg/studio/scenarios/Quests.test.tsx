@@ -21,7 +21,7 @@ const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
 const RULEBOOK = '00000000-0000-4000-8000-0000000000d2';
 const LOREBOOK = '00000000-0000-4000-8000-0000000000d3';
-const BESTIARY = '00000000-0000-4000-8000-0000000000d4';
+const MONSTER_BOOK = '00000000-0000-4000-8000-0000000000d4';
 const SCENARIO = `${GAME}/scenarios/${ID}`;
 const GATE = '00000000-0000-4000-8000-00000000c001';
 const CRYPT = '00000000-0000-4000-8000-00000000c003';
@@ -55,8 +55,7 @@ function entry(id: string, name: string, kind: string) {
 function signedIn(start: Record<string, unknown> = {}) {
   let current = scenarioDetail({
     rulebook_id: RULEBOOK,
-    lorebook_ids: [LOREBOOK],
-    bestiary_ids: [BESTIARY],
+    lorebook_ids: [LOREBOOK, MONSTER_BOOK],
     start_place: GATE,
     routes: [DOOR],
     monster_sheets: [GHOUL_SHEET],
@@ -87,7 +86,7 @@ function signedIn(start: Record<string, unknown> = {}) {
         total: 2,
       }),
     [`GET ${GAME}/lorebooks/${FIRST_LORE}/entries`]: () => json(200, [entry(RESCUE, '구출', 'event'), entry(GATE, '성문', 'place')]),
-    [`GET ${GAME}/bestiaries/${BESTIARY}/monsters`]: () => json(200, [{ id: GHOUL, name: '구울', kind: 'undead', content: '', unique: false, created_at: '', updated_at: '' }]),
+    [`GET ${GAME}/lorebooks/${MONSTER_BOOK}/entries`]: () => json(200, [{ id: GHOUL, name: '구울', kind: 'monster', monster_kind: 'undead', keywords: [], content: '', true_names: [], unique: false, created_at: '', updated_at: '' }]),
     [`GET ${SCENARIO}`]: () => json(200, current),
     [`GET ${SCENARIO}/publish-check`]: () => json(200, { ready: true, problems: [] }),
     [`PATCH ${SCENARIO}`]: (request) => {

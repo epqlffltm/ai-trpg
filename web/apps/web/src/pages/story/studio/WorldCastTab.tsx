@@ -66,7 +66,7 @@ export function WorldCastTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="인물" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={!characters.isSuccess || hasCastHints(hints)} onSubmit={() => void submit()}>
+    <StudioForm label="인물" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={!characters.isSuccess || hasCastHints(hints)} onSubmit={submit}>
       <p className="hint">
         인물마다 게시한 내 chat 캐릭터를 하나 고릅니다. 이름, 소개, 말투, 그림은 그 캐릭터의 판에서 오고, 세계관을 게시할 때 복사합니다.{' '}
         <Link to="/chat/studio/characters">내 캐릭터</Link>

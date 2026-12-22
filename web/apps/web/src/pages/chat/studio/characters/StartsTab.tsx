@@ -43,7 +43,7 @@ export function StartsTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">대화를 여는 사람이 하나를 고릅니다. 맨 앞의 것이 기본입니다. 게시하려면 하나는 있어야 합니다.</p>
       {starts.length === 0 ? <p>아직 시작 상황이 없습니다.</p> : null}

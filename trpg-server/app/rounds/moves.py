@@ -12,11 +12,11 @@ DB 를 모른다.
 import uuid
 from dataclasses import dataclass
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.models import NarrationStyle
 from app.assets.scenarios.snapshot import CurrencySnapshot, Snapshot, containers_of, place_entries
 from app.engine.check import known_ability
 from app.engine.injury import find_injury
+from app.engine.monster_kinds import MonsterKind
 from app.engine.resources import Level, band_of, holds, is_open
 from app.engine.ruleset import ResourceHolder, Ruleset
 from app.rounds import injuries as round_injuries

@@ -179,6 +179,8 @@ async def test_adds_an_entry(client: AsyncClient, my_headers: dict[str, str]):
         'keywords',
         'content',
         'true_names',
+        'monster_kind',
+        'unique',
         'copied_from',
         'created_at',
         'updated_at',
@@ -235,7 +237,7 @@ async def test_keywords_are_trimmed(client: AsyncClient, my_headers: dict[str, s
         {'name': '항목', 'keywords': ['스미스', ' 스미스 ']},
         {'name': '항목', 'keywords': '스미스'},
         {'name': '항목', 'lorebook_id': NO_SUCH_ID},
-        {'name': '항목', 'kind': 'monster'},
+        {'name': '항목', 'kind': 'dragon'},
         # 화면에 보이는 이름이 아니라 값으로 보낸다
         {'name': '항목', 'kind': '인물'},
         {'name': '항목', 'kind': None},
@@ -354,7 +356,7 @@ async def test_rejects_a_bad_update(client: AsyncClient, my_headers: dict[str, s
 
     too_many = await client.patch(url, json={'keywords': ['가', '나', '다', '라', '마', '바']}, headers=my_headers)
     unknown = await client.patch(url, json={'title': '제목'}, headers=my_headers)
-    bad_kind = await client.patch(url, json={'kind': 'monster'}, headers=my_headers)
+    bad_kind = await client.patch(url, json={'kind': 'dragon'}, headers=my_headers)
 
     assert too_many.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     assert unknown.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
@@ -529,7 +531,7 @@ async def test_the_database_rejects_too_many_keywords(session: AsyncSession):
 
 async def test_the_database_rejects_an_unknown_kind(session: AsyncSession):
     lorebook_id = await make_lorebook(session)
-    session.add(LoreEntry(lorebook_id=lorebook_id, name='항목', kind='monster'))
+    session.add(LoreEntry(lorebook_id=lorebook_id, name='항목', kind='dragon'))
 
     with pytest.raises(IntegrityError):
         await session.commit()

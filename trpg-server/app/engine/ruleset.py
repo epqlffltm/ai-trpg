@@ -31,7 +31,7 @@ RULESET_MAX_DIFFICULTIES = 10
 RULESET_MAX_MAGNITUDES = 10
 # 능력치의 점수와 난이도의 목표값이 가질 수 있는 가장 큰 값
 RULESET_MAX_NUMBER = 1000
-# 훔치기가 쉬워지는 둔한 타입의 수. 몬스터의 타입(도감의 kind)이 다섯이다
+# 훔치기가 쉬워지는 둔한 타입의 수. 몬스터의 타입(몬스터 항목의 monster_kind)이 다섯이다
 RULESET_MAX_DULL_KINDS = 10
 # 주사위의 면 수
 RULESET_MIN_DIE = 2
@@ -352,7 +352,7 @@ class Rest(Part):
 
 
 class DullKind(Part):
-    """훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 도감의 kind)이 kind 이면 목표값이 amount 만큼 내려간다."""
+    """훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 항목의 타입)이 kind 이면 목표값이 amount 만큼 내려간다."""
 
     kind: Key
     amount: Number

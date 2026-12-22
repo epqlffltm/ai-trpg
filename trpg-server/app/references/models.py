@@ -10,7 +10,7 @@
 
 로어북의 벡터(lore_embeddings)와 따로 둔다. 로어북의 벡터는 게시한 판마다 만들고 판이 굳어 있어 다시 만들 일이 없다.
 참고 자료는 판과 상관없이 하나뿐이고, 운영자가 자료를 다시 넣으면 바뀐 줄의 벡터만 다시 만든다.
-로어북 항목과 같은 테이블에 넣으면 주인과 판이 없는 줄이 섞이고, 로어북과 도감이 asset 서버로 옮겨 갈 때 함께 딸려 간다.
+로어북 항목과 같은 테이블에 넣으면 주인과 판이 없는 줄이 섞이고, 로어북이 asset 서버로 옮겨 갈 때 함께 딸려 간다.
 """
 
 from reference_core.columns import ReferenceEmbeddingColumns, ReferenceEntryColumns

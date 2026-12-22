@@ -1,13 +1,13 @@
 # trpg-server/tests/test_references_copy.py
 
 """
-참고 자료를 찾고 내 로어북과 도감으로 복사하는 것(#482 4단계)을 검증한다.
+참고 자료를 찾고 내 로어북으로 복사하는 것(#482 4단계)을 검증한다.
 
 보는 것.
   - 옮기는 규칙(app/references/copying.py): 문장의 끝에서 자르기, 키워드, 생물 분류에서 타입으로, 종류.
   - 찾기 API: 한국어 이름, 원본의 이름, 다른 이름으로 찾는다. 종류로 거르고 쪽을 나눈다. 출처 표시가 온다.
-  - 복사 API: 항목과 몬스터가 생기고 출처가 남는다. 이미 복사한 줄은 건너뛴다.
-    없는 줄, 몬스터가 아닌 줄, 남의 것, 넘치는 수는 하나도 넣지 않는다.
+  - 복사 API: 항목(몬스터는 몬스터 항목, F9)이 생기고 출처가 남는다. 이미 복사한 줄은 건너뛴다.
+    없는 줄, 남의 것, 넘치는 수는 하나도 넣지 않는다.
   - DB: 출처는 자료와 key 가 함께 있거나 함께 없다.
 """
 
@@ -31,19 +31,11 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.copies import Copy, split_copied
 from app.assets.models import LOREBOOK_MAX_ENTRIES, LoreEntry, LoreKind
+from app.engine.monster_kinds import MonsterKind
 from app.main import API_PREFIX
-from app.references.copying import (
-    NotAMonsterError,
-    check_monsters,
-    cut_text,
-    entry_copy,
-    lore_keywords,
-    monster_copy,
-    monster_kind,
-)
+from app.references.copying import cut_text, entry_copy, lore_keywords, monster_kind
 from app.references.loading import load_document
 from app.references.schemas import COPY_MAX_REFERENCES, ReferenceCopy
 
@@ -51,7 +43,6 @@ ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
 SOMEONE_ELSE = uuid.UUID('99999999-2222-4333-8444-555555555555')
 REFERENCES_URL = f'{API_PREFIX}/references'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
 
 TORCH = ReferenceRecord(
     key='equipment/torch',
@@ -139,7 +130,7 @@ def test_the_creature_type_becomes_a_monster_kind(kind: str | None, expected: Mo
     assert monster_kind(stored(data=data)) == expected
 
 
-def test_an_item_becomes_an_item_entry_and_a_monster_a_species_entry():
+def test_an_item_becomes_an_item_entry_and_a_monster_a_monster_entry():
     item = entry_copy(stored(key='equipment/torch', name='Torch', kind='item', name_ko='횃불', content_ko='탄다.'))
     wolf = entry_copy(stored(aliases=['늑대'], kind='monster', content='Medium beast.'))
 
@@ -148,27 +139,21 @@ def test_an_item_becomes_an_item_entry_and_a_monster_a_species_entry():
     assert (wolf.data.name, wolf.data.content, wolf.data.kind, wolf.data.keywords) == (
         'Wolf',
         'Medium beast.',
-        LoreKind.SPECIES,
+        LoreKind.MONSTER,
         ['늑대'],
     )
+    # 물건은 몬스터의 칸을 갖지 않는다. 몬스터는 원본의 생물 분류를 타입으로(없으면 기타)
+    assert (item.data.monster_kind, wolf.data.monster_kind, wolf.data.unique) == (None, MonsterKind.OTHER, False)
 
 
-def test_a_monster_copy_keeps_the_name_within_the_limit_and_cuts_the_text():
+def test_a_monster_copy_keeps_a_long_name_and_cuts_the_text():
     reference = stored(kind='monster', name='A' * 80, content_ko='가' * 400 + '. ' + '나' * 200 + '.')
 
-    copied = monster_copy(reference)
+    copied = entry_copy(reference)
 
-    assert copied.data.name == 'A' * 50
+    # 항목의 이름은 100자까지라 자르지 않는다(도감의 이름은 50자였다)
+    assert copied.data.name == 'A' * 80
     assert copied.data.content == '가' * 400 + '.'
-    assert copied.data.unique is False
-
-
-def test_only_monsters_go_into_a_bestiary():
-    check_monsters([stored(kind='monster')])
-    with pytest.raises(NotAMonsterError) as caught:
-        check_monsters([stored(kind='monster'), stored(key='equipment/torch', kind='item')])
-
-    assert caught.value.keys == ['equipment/torch']
 
 
 def test_copies_already_made_are_split_off_in_order():
@@ -236,10 +221,6 @@ def lore_copies_url(lorebook_id: str) -> str:
     return f'{LOREBOOKS_URL}/{lorebook_id}/entries/copies'
 
 
-def monster_copies_url(bestiary_id: str) -> str:
-    return f'{BESTIARIES_URL}/{bestiary_id}/monsters/copies'
-
-
 async def count_entries(session: AsyncSession) -> int:
     return await session.scalar(select(func.count()).select_from(LoreEntry)) or 0
 
@@ -303,7 +284,8 @@ async def test_references_are_copied_into_my_lorebook(client: AsyncClient, my_he
     assert list(created) == ['늑대', '횃불']
     assert response.json()['skipped'] == []
     assert created['횃불']['kind'] == 'item' and created['횃불']['content'] == TORCH.content_ko
-    assert created['늑대']['kind'] == 'species' and created['늑대']['keywords'] == ['늑대', '이리']
+    assert created['늑대']['kind'] == 'monster' and created['늑대']['keywords'] == ['늑대', '이리']
+    assert (created['늑대']['monster_kind'], created['횃불']['monster_kind']) == ('beast', None)
     assert created['늑대']['copied_from'] == {'source': 'srd51', 'key': 'monsters/wolf'}
     assert {entry['copied_from']['key'] for entry in listed.json()} == {'equipment/torch', 'monsters/wolf'}
 
@@ -377,35 +359,30 @@ async def test_copies_that_would_overflow_the_lorebook_copy_nothing(
 
 
 @pytest.mark.usefixtures('clean_tables')
-async def test_monsters_are_copied_into_my_bestiary_with_their_kind(
+async def test_monsters_are_copied_into_my_lorebook_with_their_kind(
     client: AsyncClient, my_headers: dict, ids: dict[str, uuid.UUID]
 ):
-    bestiary = await make_asset(client, my_headers, BESTIARIES_URL)
+    lorebook = await make_asset(client, my_headers, LOREBOOKS_URL)
 
-    response = await copy(client, my_headers, monster_copies_url(bestiary), ids['monsters/wolf'], ids['monsters/lich'])
-    again = await copy(client, my_headers, monster_copies_url(bestiary), ids['monsters/lich'])
+    response = await copy(client, my_headers, lore_copies_url(lorebook), ids['monsters/wolf'], ids['monsters/lich'])
+    again = await copy(client, my_headers, lore_copies_url(lorebook), ids['monsters/lich'])
 
     assert response.status_code == status.HTTP_201_CREATED, response.text
-    created = {monster['name']: monster for monster in response.json()['created']}
-    assert (created['늑대']['kind'], created['리치']['kind']) == ('beast', 'undead')
+    created = {entry['name']: entry for entry in response.json()['created']}
+    assert (created['늑대']['monster_kind'], created['리치']['monster_kind']) == ('beast', 'undead')
     assert created['리치']['content'] == LICH.content_ko and created['리치']['unique'] is False
     assert created['리치']['copied_from'] == {'source': 'srd51', 'key': 'monsters/lich'}
     assert again.json() == {'created': [], 'skipped': [str(ids['monsters/lich'])]}
 
 
-@pytest.mark.usefixtures('clean_tables')
-async def test_an_item_is_not_copied_into_a_bestiary(
-    client: AsyncClient, my_headers: dict, ids: dict[str, uuid.UUID], session: AsyncSession
-):
-    bestiary = await make_asset(client, my_headers, BESTIARIES_URL)
-
-    response = await copy(
-        client, my_headers, monster_copies_url(bestiary), ids['monsters/wolf'], ids['equipment/torch']
+async def test_the_old_bestiary_copy_address_is_gone(client: AsyncClient, my_headers: dict):
+    response = await client.post(
+        f'{API_PREFIX}/bestiaries/{uuid.uuid4()}/monsters/copies',
+        json={'reference_ids': [str(uuid.uuid4())]},
+        headers=my_headers,
     )
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-    assert response.json()['code'] == 'not_a_monster' and response.json()['keys'] == ['equipment/torch']
-    assert await session.scalar(text('SELECT count(*) FROM monsters')) == 0
+    assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
 @pytest.mark.usefixtures('clean_tables')

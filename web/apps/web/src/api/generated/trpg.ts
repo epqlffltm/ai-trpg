@@ -297,128 +297,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/game/bestiaries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Bestiaries
-         * @description 자기 도감의 목록을 최근에 만든 것부터 돌려준다.
-         */
-        get: operations["list_bestiaries_api_v1_game_bestiaries_get"];
-        put?: never;
-        /**
-         * Create Bestiary
-         * @description 도감을 만든다. 몬스터는 만든 뒤에 하나씩 더한다.
-         */
-        post: operations["create_bestiary_api_v1_game_bestiaries_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/game/bestiaries/{bestiary_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Bestiary
-         * @description 자기 도감 하나를 돌려준다. 몬스터는 싣지 않는다. 몬스터는 몬스터의 주소에서 읽는다.
-         */
-        get: operations["read_bestiary_api_v1_game_bestiaries__bestiary_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete Bestiary
-         * @description 자기 도감을 지운다.
-         */
-        delete: operations["delete_bestiary_api_v1_game_bestiaries__bestiary_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update Bestiary
-         * @description 자기 도감을 고친다. 보낸 칸만 바뀐다.
-         */
-        patch: operations["update_bestiary_api_v1_game_bestiaries__bestiary_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Monsters
-         * @description 자기 도감의 몬스터를 만든 순서대로 전부 돌려준다.
-         */
-        get: operations["list_monsters_api_v1_game_bestiaries__bestiary_id__monsters_get"];
-        put?: never;
-        /**
-         * Add Monster
-         * @description 자기 도감에 몬스터를 더한다.
-         */
-        post: operations["add_monster_api_v1_game_bestiaries__bestiary_id__monsters_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters/copies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Copy To Bestiary
-         * @description 고른 참고 자료(몬스터)를 자기 도감의 몬스터로 복사한다. 원본의 생물 분류를 도감의 타입으로 바꾼다.
-         *
-         *     몬스터가 아닌 줄이 있으면 422(not_a_monster)다. 건너뛰기와 상한, not_copyable 은 로어북과 같다.
-         */
-        post: operations["copy_to_bestiary_api_v1_game_bestiaries__bestiary_id__monsters_copies_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/game/bestiaries/{bestiary_id}/monsters/{monster_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete Monster
-         * @description 자기 도감의 몬스터를 지운다.
-         */
-        delete: operations["delete_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__delete"];
-        options?: never;
-        head?: never;
-        /**
-         * Update Monster
-         * @description 자기 도감의 몬스터를 고친다. 보낸 칸만 바뀐다.
-         */
-        patch: operations["update_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__patch"];
-        trace?: never;
-    };
     "/api/v1/game/campaign-runs": {
         parameters: {
             query?: never;
@@ -871,7 +749,7 @@ export interface paths {
         put?: never;
         /**
          * Copy To Lorebook
-         * @description 고른 참고 자료를 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 종족 항목이다.
+         * @description 고른 참고 자료를 자기 로어북의 항목으로 복사한다. 물건은 물건, 몬스터는 몬스터 항목이다(타입은 원본의 생물 분류).
          *
          *     이미 복사해 둔 줄은 건너뛴다(skipped). 다 넣으면 상한을 넘으면 하나도 넣지 않고 409 다.
          *     없는 줄이 있으면 404(reference_not_found), 복사할 수 없는 자료의 줄이 있으면 422(not_copyable)다.
@@ -1290,7 +1168,7 @@ export interface paths {
          * @description 참고 자료(SRD)에서 복사한 몬스터에 시나리오의 룰북으로 시트를 제안한다. 저장하지 않는다.
          *
          *     sheet 는 시나리오의 monster_sheets 에 그대로 넣을 수 있다. notes 는 원본과 다르게 옮긴 것들이다.
-         *     몬스터는 시나리오에 붙인 도감의 것이어야 한다(아니면 404). 룰북이 없으면 409(no_rulebook),
+         *     몬스터는 시나리오에 붙인 로어북의 몬스터 항목이어야 한다(아니면 404). 룰북이 없으면 409(no_rulebook),
          *     복사한 몬스터가 아니면 422(not_copied), 룰북의 능력치가 SRD 와 다르면 422(rules_not_srd)다.
          */
         get: operations["propose_monster_sheet_api_v1_game_scenarios__scenario_id__monsters__monster_id__sheet_proposal_get"];
@@ -3067,29 +2945,6 @@ export interface components {
             side: string;
         };
         /**
-         * BestiaryCreate
-         * @description 도감을 만들 때 받는 값. 공통 칸뿐이다. 몬스터는 만든 뒤에 하나씩 더한다.
-         */
-        BestiaryCreate: {
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Title */
-            title: string;
-        };
-        /**
-         * BestiaryUpdate
-         * @description 도감을 고칠 때 받는 값. 공통 칸뿐이다.
-         */
-        BestiaryUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Title */
-            title?: string | null;
-        };
-        /**
          * BlowOut
          * @description 타격에 장비가 든 것(#276). 엔진이 정했다. 무기, 맞은 부위, 노렸는가, 그 부위의 방어다.
          *
@@ -4654,7 +4509,7 @@ export interface components {
         };
         /**
          * DullKind
-         * @description 훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 도감의 kind)이 kind 이면 목표값이 amount 만큼 내려간다.
+         * @description 훔치기가 쉬워지는 둔한 타입 하나. 대상의 타입(몬스터 항목의 타입)이 kind 이면 목표값이 amount 만큼 내려간다.
          */
         DullKind: {
             /** Amount */
@@ -4800,6 +4655,7 @@ export interface components {
          * @description 항목을 만들 때 받는 값. 이름만 필수다. 종류를 적지 않으면 기타다.
          *
          *     true_names 는 인물을 지목할 때 맞다고 받는 이름들이다. 비우면 항목의 이름 하나다. 인물 항목에만 뜻이 있다.
+         *     monster_kind 와 unique 는 몬스터 항목만 받는다. 몬스터 항목의 타입을 적지 않으면 기타다.
          */
         EntryCreate: {
             /**
@@ -4814,6 +4670,7 @@ export interface components {
             keywords: string[];
             /** @default other */
             kind: components["schemas"]["LoreKind"];
+            monster_kind?: components["schemas"]["MonsterKind"] | null;
             /** Name */
             name: string;
             /**
@@ -4821,6 +4678,11 @@ export interface components {
              * @default []
              */
             true_names: string[];
+            /**
+             * Unique
+             * @default false
+             */
+            unique: boolean;
         };
         /**
          * EntryDetail
@@ -4843,10 +4705,16 @@ export interface components {
             /** Keywords */
             keywords: string[];
             kind: components["schemas"]["LoreKind"];
+            monster_kind?: components["schemas"]["MonsterKind"] | null;
             /** Name */
             name: string;
             /** True Names */
             true_names: string[];
+            /**
+             * Unique
+             * @default false
+             */
+            unique: boolean;
             /**
              * Updated At
              * Format: date-time
@@ -4936,6 +4804,7 @@ export interface components {
          * @description 항목을 고칠 때 받는 값. 보낸 칸만 바꾼다.
          *
          *     None 은 "보내지 않았다"는 뜻이다. 키워드를 전부 없애려면 빈 목록을 보낸다.
+         *     고친 뒤 몬스터가 아닌 항목이면 타입과 네임드는 서버가 비운다(lorebooks/service.py 의 settle_monster_fields).
          */
         EntryUpdate: {
             /** Content */
@@ -4943,10 +4812,13 @@ export interface components {
             /** Keywords */
             keywords?: string[] | null;
             kind?: components["schemas"]["LoreKind"] | null;
+            monster_kind?: components["schemas"]["MonsterKind"] | null;
             /** Name */
             name?: string | null;
             /** True Names */
             true_names?: string[] | null;
+            /** Unique */
+            unique?: boolean | null;
         };
         /**
          * EpisodeIn
@@ -6555,11 +6427,13 @@ export interface components {
          *       - 사건: 준비된 사건의 글이다. 장면에서 먼저 일으키거나 결말을 정하지 않는다.
          *               사건 하나가 퀘스트 하나다. 시작 상태와 보상은 시나리오의 퀘스트 규칙(Scenario.quests),
          *               진행(상태)은 테이블(엔진, DB)이 맡는다
+         *       - 몬스터: 한 종류의 몬스터다(F9, 몬스터 도감을 로어북에 합쳤다). 타입(monster_kind)과 네임드인지(unique)를
+         *               더 갖는다. 숫자(시트)는 시나리오의 몬스터 시트가 정한다. 글은 다른 항목처럼 검색에도 쓴다
          *     장소는 맵의 장소다. 어디와 어디가 이어지는지는 시나리오의 길(Scenario.routes)이 정한다.
          *     물건, 세력, 종족은 지금은 표시만 한다(물건은 시나리오의 아이템 규칙이 엔진에 잇는다).
          * @enum {string}
          */
-        LoreKind: "person" | "place" | "item" | "faction" | "species" | "legend" | "event" | "other";
+        LoreKind: "person" | "place" | "item" | "faction" | "species" | "legend" | "event" | "monster" | "other";
         /**
          * LorebookCreate
          * @description 로어북을 만들 때 받는 값. 공통 칸뿐이다. 항목은 만든 뒤에 하나씩 더한다.
@@ -6876,65 +6750,6 @@ export interface components {
             weapon?: string | null;
         };
         /**
-         * MonsterCopyResult
-         * @description 도감으로 복사한 결과. skipped 는 이미 복사해 두어 건너뛴 줄의 id 다.
-         */
-        MonsterCopyResult: {
-            /** Created */
-            created: components["schemas"]["MonsterDetail"][];
-            /** Skipped */
-            skipped: string[];
-        };
-        /**
-         * MonsterCreate
-         * @description 몬스터를 만들 때 받는 값. 이름만 필수다. 타입을 적지 않으면 기타다.
-         */
-        MonsterCreate: {
-            /**
-             * Content
-             * @default
-             */
-            content: string;
-            /** @default other */
-            kind: components["schemas"]["MonsterKind"];
-            /** Name */
-            name: string;
-            /**
-             * Unique
-             * @default false
-             */
-            unique: boolean;
-        };
-        /**
-         * MonsterDetail
-         * @description 몬스터 하나의 값.
-         */
-        MonsterDetail: {
-            /** Content */
-            content: string;
-            copied_from?: components["schemas"]["CopiedFrom"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            kind: components["schemas"]["MonsterKind"];
-            /** Name */
-            name: string;
-            /** Unique */
-            unique: boolean;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
          * MonsterEffectOut
          * @description 판정의 결과로 몬스터 한 마리의 상태가 바뀐 것. 엔진이 정한 것이다. 피해뿐이다.
          *
@@ -6972,10 +6787,10 @@ export interface components {
         MonsterKind: "humanoid" | "beast" | "undead" | "construct" | "other";
         /**
          * MonsterSheet
-         * @description 몬스터 시트 하나. 붙인 도감의 몬스터 하나(monster_id)에 숫자를 준다.
+         * @description 몬스터 시트 하나. 붙인 로어북의 몬스터 항목 하나(monster_id)에 숫자를 준다.
          *
          *     시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.
-         *     가리키는 몬스터가 붙인 도감에 있는지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
+         *     가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
          */
         "MonsterSheet-Input": {
             /**
@@ -7045,10 +6860,10 @@ export interface components {
         };
         /**
          * MonsterSheet
-         * @description 몬스터 시트 하나. 붙인 도감의 몬스터 하나(monster_id)에 숫자를 준다.
+         * @description 몬스터 시트 하나. 붙인 로어북의 몬스터 항목 하나(monster_id)에 숫자를 준다.
          *
          *     시트를 적은 몬스터만 이 시나리오가 쓴다. 판에는 시트가 있는 몬스터만 들어간다.
-         *     가리키는 몬스터가 붙인 도감에 있는지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
+         *     가리키는 몬스터가 붙인 로어북의 몬스터 항목인지, 시트가 규칙에 맞는지는 게시할 때 본다. NPC 시트와 같은 까닭이다.
          */
         "MonsterSheet-Output": {
             /**
@@ -7128,9 +6943,9 @@ export interface components {
         };
         /**
          * MonsterSnapshot
-         * @description 몬스터 하나. 도감의 몬스터(글과 타입)와 시나리오의 몬스터 시트(숫자)를 합친 것이다.
+         * @description 몬스터 하나. 로어북의 몬스터 항목(글과 타입)과 시나리오의 몬스터 시트(숫자)를 합친 것이다.
          *
-         *     한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 도감에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.
+         *     한 종류다. 테이블에 몇 마리가 나오든 판에는 하나다. 어느 로어북에서 왔는지는 플레이에 쓰지 않아서 싣지 않는다.
          */
         MonsterSnapshot: {
             /**
@@ -7207,21 +7022,6 @@ export interface components {
              * @default 0
              */
             xp: number;
-        };
-        /**
-         * MonsterUpdate
-         * @description 몬스터를 고칠 때 받는 값. 보낸 칸만 바꾼다.
-         *
-         *     None 은 "보내지 않았다"는 뜻이다. 내용을 비우려면 빈 문자열을 보낸다.
-         */
-        MonsterUpdate: {
-            /** Content */
-            content?: string | null;
-            kind?: components["schemas"]["MonsterKind"] | null;
-            /** Name */
-            name?: string | null;
-            /** Unique */
-            unique?: boolean | null;
         };
         /**
          * MoveAction
@@ -8996,7 +8796,7 @@ export interface components {
          * QuestCondition
          * @description 퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).
          *
-         *     reach_place 는 장소 항목, defeat_monster 는 붙인 도감의 몬스터(시트를 적은 것),
+         *     reach_place 는 장소 항목, defeat_monster 는 붙인 로어북의 몬스터 항목(시트를 적은 것),
          *     hold_item 과 lose_item 은 물건 항목,
          *     defeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.
          *     campaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.
@@ -9028,7 +8828,7 @@ export interface components {
          * QuestCondition
          * @description 퀘스트의 조건 하나. 종류(kind)마다 target 이 가리키는 것이 다르다(QuestConditionKind).
          *
-         *     reach_place 는 장소 항목, defeat_monster 는 붙인 도감의 몬스터(시트를 적은 것),
+         *     reach_place 는 장소 항목, defeat_monster 는 붙인 로어북의 몬스터 항목(시트를 적은 것),
          *     hold_item 과 lose_item 은 물건 항목,
          *     defeat_npc 와 npc_dead 는 인물 항목, quest_succeeded 와 quest_failed 는 다른 퀘스트(사건 항목)다.
          *     campaign_quest_succeeded 와 campaign_quest_failed(#481 B)는 캠페인의 앞 편의 판의 사건 항목이다.
@@ -10763,11 +10563,6 @@ export interface components {
              */
             achievements: components["schemas"]["Achievement-Input"][];
             /**
-             * Bestiary Ids
-             * @default []
-             */
-            bestiary_ids: string[];
-            /**
              * Chapters
              * @default []
              */
@@ -10933,8 +10728,6 @@ export interface components {
         ScenarioDetail: {
             /** Achievements */
             achievements: components["schemas"]["Achievement-Output"][];
-            /** Bestiary Ids */
-            bestiary_ids: string[];
             /** Chapters */
             chapters: components["schemas"]["Chapter-Output"][];
             /** Character Modes */
@@ -11064,7 +10857,7 @@ export interface components {
          *     rulebook_id, world_id, default_sheet, default_npc_sheet, player_made_hp, start_place, currency 는
          *     null 을 보내면 비운다.
          *     보내지 않으면 그대로 둔다.
-         *     lorebook_ids, bestiary_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,
+         *     lorebook_ids, openings, pregens, npc_sheets, monster_sheets, encounters, items, starting_items,
          *     quests, routes, landmarks, place_items, covers, traps, pictures, submaps, wanders, happenings, chapters,
          *     achievements, npc_places, character_modes 는
          *     보낸 목록으로 통째로 바꾼다.
@@ -11074,8 +10867,6 @@ export interface components {
         ScenarioUpdate: {
             /** Achievements */
             achievements?: components["schemas"]["Achievement-Input"][] | null;
-            /** Bestiary Ids */
-            bestiary_ids?: string[] | null;
             /** Chapters */
             chapters?: components["schemas"]["Chapter-Input"][] | null;
             /** Character Modes */
@@ -11149,7 +10940,7 @@ export interface components {
          * @description 가장 최근 라운드의 장면에 나온 인물들과 몬스터들. 인물은 판의 인물 순서, 몬스터는 판의 몬스터 순서와 번호 순서다.
          *
          *     인물은 자리가 있으면 살아 있는 캐릭터가 서 있는 장소들의 인물, 없으면 장면에 이름이나 호칭이 나온 인물이다(#282).
-         *     로어북의 내용은 싣지 않는다. 몬스터는 살아 있는 캐릭터가 서 있는 장소들의 마리다. 도감의 글은 싣지 않는다.
+         *     로어북의 내용은 싣지 않는다. 몬스터는 살아 있는 캐릭터가 서 있는 장소들의 마리다. 몬스터 항목의 글은 싣지 않는다.
          */
         SceneCastOut: {
             /**
@@ -12815,7 +12606,7 @@ export interface components {
         };
         /**
          * WanderMonster
-         * @description 무작위 조우 표의 한 줄(#283). 붙인 도감의 몬스터 하나(monster_id)가 count 마리 나온다.
+         * @description 무작위 조우 표의 한 줄(#283). 붙인 로어북의 몬스터 항목 하나(monster_id)가 count 마리 나온다.
          *
          *     weight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.
          *     surprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.
@@ -12842,7 +12633,7 @@ export interface components {
         };
         /**
          * WanderMonster
-         * @description 무작위 조우 표의 한 줄(#283). 붙인 도감의 몬스터 하나(monster_id)가 count 마리 나온다.
+         * @description 무작위 조우 표의 한 줄(#283). 붙인 로어북의 몬스터 항목 하나(monster_id)가 count 마리 나온다.
          *
          *     weight 는 이 줄이 뽑힐 몫이다. 표의 몫을 모두 더한 것 가운데 이 줄의 몫만큼 뽑힌다.
          *     surprise 는 조우와 같다. 쉬는 중에 나오면 적은 것과 상관없이 몬스터가 기습한다.
@@ -13777,333 +13568,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicBannerList"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    list_bestiaries_api_v1_game_bestiaries_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetPage"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    create_bestiary_api_v1_game_bestiaries_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BestiaryCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetSummary"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    read_bestiary_api_v1_game_bestiaries__bestiary_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetSummary"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    delete_bestiary_api_v1_game_bestiaries__bestiary_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    update_bestiary_api_v1_game_bestiaries__bestiary_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BestiaryUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetSummary"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    list_monsters_api_v1_game_bestiaries__bestiary_id__monsters_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonsterDetail"][];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    add_monster_api_v1_game_bestiaries__bestiary_id__monsters_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MonsterCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonsterDetail"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    copy_to_bestiary_api_v1_game_bestiaries__bestiary_id__monsters_copies_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReferenceCopy"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonsterCopyResult"];
-                };
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    delete_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-                monster_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description 입력이 틀렸다 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InputError"];
-                };
-            };
-        };
-    };
-    update_monster_api_v1_game_bestiaries__bestiary_id__monsters__monster_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bestiary_id: string;
-                monster_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MonsterUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonsterDetail"];
                 };
             };
             /** @description 입력이 틀렸다 */

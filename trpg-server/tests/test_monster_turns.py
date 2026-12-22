@@ -56,7 +56,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 SCENARIOS_URL = f'{API_PREFIX}/scenarios'
 RULEBOOKS_URL = f'{API_PREFIX}/rulebooks'
 LOREBOOKS_URL = f'{API_PREFIX}/lorebooks'
-BESTIARIES_URL = f'{API_PREFIX}/bestiaries'
+MONSTER_BOOKS_URL = f'{API_PREFIX}/lorebooks'
 TABLES_URL = f'{API_PREFIX}/tables'
 
 ME = uuid.UUID('11111111-2222-4333-8444-555555555555')
@@ -147,8 +147,15 @@ async def start_table(
     """
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     gate = await post(client, f'{LOREBOOKS_URL}/{lorebook["id"]}/entries', me, name='수로 입구', kind='place')
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    rat = await post(client, f'{BESTIARIES_URL}/{bestiary["id"]}/monsters', me, name='수로 쥐', kind='beast')
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    rat = await post(
+        client,
+        f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries',
+        me,
+        name='수로 쥐',
+        kind='monster',
+        monster_kind='beast',
+    )
     rulebook = await post(client, RULEBOOKS_URL, me, title='룰북')
     scenario = await post(
         client,
@@ -156,8 +163,7 @@ async def start_table(
         me,
         title='지하 수로',
         rulebook_id=rulebook['id'],
-        lorebook_ids=[lorebook['id']],
-        bestiary_ids=[bestiary['id']],
+        lorebook_ids=[lorebook['id'], monster_book['id']],
         openings=['물 떨어지는 소리가 난다.'],
         default_sheet=sheet,
         monster_sheets=[

@@ -158,15 +158,14 @@ async def fill_every_table(client: AsyncClient, app: FastAPI, me: dict[str, str]
     # 인물 항목이라야 테이블을 시작할 때 NPC 의 상태가 생긴다
     entry = {'name': '항목', 'kind': 'person'}
     await client.post(f'{url}/lorebooks/{lorebook["id"]}/entries', json=entry, headers=me)
-    bestiary = (await client.post(f'{url}/bestiaries', json={'title': '도감'}, headers=me)).json()
-    monster_url = f'{url}/bestiaries/{bestiary["id"]}/monsters'
-    monster = (await client.post(monster_url, json={'name': '몬스터'}, headers=me)).json()
+    monster_book = (await client.post(f'{url}/lorebooks', json={'title': '도감'}, headers=me)).json()
+    monster_url = f'{url}/lorebooks/{monster_book["id"]}/entries'
+    monster = (await client.post(monster_url, json={'name': '몬스터', 'kind': 'monster'}, headers=me)).json()
     body = {
         'title': '추격전',
         'rulebook_id': rulebook['id'],
         'world_id': world['id'],
-        'lorebook_ids': [lorebook['id']],
-        'bestiary_ids': [bestiary['id']],
+        'lorebook_ids': [lorebook['id'], monster_book['id']],
         'monster_sheets': [{'monster_id': monster['id'], 'sheet': SHEET}],
         'openings': ['사이렌이 울린다.'],
         'default_sheet': SHEET,

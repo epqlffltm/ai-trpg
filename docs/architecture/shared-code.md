@@ -178,7 +178,7 @@ chat, story, trpg 는 모델 목록의 원본 파일(`ai_core/model_catalog.toml
 - 대화 서버(chat, story)는 카드에 넣는 흐름(로어북 다음, 남은 자리, 못 찾으면 그대로)을 `conversation_core/lookups.py` 로 함께 쓴다. 그 흐름은 찾는 것을 모양(`ReferenceBlocks`)으로만 알아 conversation-core 가 reference-core 를 가져오지 않는다
 - 대화 서버(chat, story)가 함께 쓰는 것: 블록(`prompt.py`, 머리말과 종류의 이름과 [상식]의 규칙. trpg 는 종류의 이름과 [상식]의 규칙만 가져다 쓴다), 시간 상한과 실패를 감싼 찾기(`finder.py`), 남은 자리의 셈(`selection.room_after`, `finder.block_after`)
 - 관리 명령(`scripts/references.py`)의 몸통(명령줄, 넣기, 색인, 찍는 줄)은 `commands.py` 에 있다. 서버는 제 설정으로 DB 와 임베더를 만들어 부른다
-- 서버에 남는 것: 켰는지(trpg 의 테이블, chat 의 대화, story 의 세션), 블록을 카드의 어디에 넣는지, trpg 의 남은 자리(서술의 입력 단계에 맞춘다), 복사(trpg 의 로어북·도감)와 시트 제안
+- 서버에 남는 것: 켰는지(trpg 의 테이블, chat 의 대화, story 의 세션), 블록을 카드의 어디에 넣는지, trpg 의 남은 자리(서술의 입력 단계에 맞춘다), 복사(trpg 의 로어북, 몬스터는 몬스터 항목)와 시트 제안
 - 경계: 서버의 코드(`app.*`), `ai_core` 밖의 공용 패키지, 관측을 가져오지 않는다(`tests/test_boundary.py`). 쿼리가 pgvector 의 거리와 PostgreSQL 의 넣기를 써서 공용 코드의 테스트도 실제 DB 에서 돈다(`shared.yml` 의 이 작업만 PostgreSQL 을 띄운다)
 
 ## 재정의하는 법

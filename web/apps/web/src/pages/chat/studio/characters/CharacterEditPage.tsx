@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/chat/studio/characters/CharacterEditPage.tsx
-// 캐릭터 고치기(C6, /chat/studio/characters/:characterId?tab=). 칸의 묶음마다 탭이 있고 탭마다 저장한다.
+// 캐릭터 고치기(C6, /chat/studio/characters/:characterId?tab=). 칸의 묶음마다 탭이 있고, 위의 저장 하나가 고친 탭만 차례로 저장한다(F6, WorkspaceSave).
 // 탭은 모두 그려 두고 고르지 않은 것을 숨긴다. 다른 탭에 갔다 와도 저장하지 않은 입력이 남는다.
 // 옆(좁은 화면에서는 위)에 게시 점검을 늘 둔다. 문제를 누르면 그 탭으로 간다. 모양은 시나리오 고치기(B9)와 같다.
 // 운영자가 숨긴 캐릭터면 위에 알린다(남에게 보이지 않고 주인만 쓴다).
@@ -29,6 +29,7 @@ import { ShortcutsTab } from './ShortcutsTab';
 import { SpeechTab } from './SpeechTab';
 import { SpritesTab } from './SpritesTab';
 import { StartsTab } from './StartsTab';
+import { WorkspaceSaveBar, WorkspaceSaveProvider } from '../../../../components/workspace/WorkspaceSave';
 
 export function CharacterEditPage() {
   const { characterId = '' } = useParams();
@@ -64,8 +65,11 @@ function EditCharacter({ character }: { character: AssetCharacterDetail }) {
   const goTo = (next: CharacterTab) => setParams({ tab: next }, { replace: true });
 
   return (
-    <>
-      <h1>{character.name}</h1>
+    <WorkspaceSaveProvider>
+      <div className="workspace-head">
+        <h1>{character.name}</h1>
+        <WorkspaceSaveBar />
+      </div>
       {wasCreated(location.state) ? <Notice>만들었습니다.</Notice> : null}
       {character.hidden_at ? (
         <Notice tone="error">운영자가 숨긴 캐릭터입니다. 공개 목록과 남의 새 대화에서 빠지고, 나만 씁니다.</Notice>
@@ -87,7 +91,7 @@ function EditCharacter({ character }: { character: AssetCharacterDetail }) {
           ))}
         </div>
       </div>
-    </>
+    </WorkspaceSaveProvider>
   );
 }
 

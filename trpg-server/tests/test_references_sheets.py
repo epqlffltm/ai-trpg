@@ -8,7 +8,7 @@ SRD 몬스터의 수치로 몬스터 시트를 제안하는 것(#482 4단계)을
     공격의 능력치(근력과 민첩 중), 난이도(맞힐 확률을 맞춘 것), 피해의 등급(평균이 가까운 것), 이름(흔한 것은 한국어).
     바꾼 것은 notes 로 알린다. SRD 의 능력치가 없는 규칙은 거부한다.
   - 제안 API: 저장하지 않는다. 시나리오의 monster_sheets 에 그대로 넣을 수 있다.
-    남의 시나리오, 붙이지 않은 도감의 몬스터, 룰북이 없는 시나리오, 복사하지 않은 몬스터를 가린다.
+    남의 시나리오, 붙이지 않은 로어북의 몬스터, 룰북이 없는 시나리오, 복사하지 않은 몬스터를 가린다.
   - 저장소의 SRD 몬스터 모두에 srd5 시트를 제안할 수 있다.
 """
 
@@ -214,15 +214,15 @@ async def wolf_id(clean_tables: None, session: AsyncSession) -> str:
 
 
 async def set_up(client: AsyncClient, headers: dict, wolf_id: str, rulebook: bool = True, attach: bool = True):
-    """도감에 늑대를 복사하고 직접 쓴 몬스터도 하나 두고, 룰북과 도감을 붙인 시나리오를 만든다."""
-    bestiary = await post(client, headers, '/bestiaries', {'title': '짐승'})
-    copied = await post(client, headers, f'/bestiaries/{bestiary["id"]}/monsters/copies', {'reference_ids': [wolf_id]})
-    written = await post(client, headers, f'/bestiaries/{bestiary["id"]}/monsters', {'name': '수로 쥐'})
+    """로어북에 늑대를 복사하고 직접 쓴 몬스터도 하나 두고, 룰북과 로어북을 붙인 시나리오를 만든다."""
+    book = await post(client, headers, '/lorebooks', {'title': '짐승'})
+    copied = await post(client, headers, f'/lorebooks/{book["id"]}/entries/copies', {'reference_ids': [wolf_id]})
+    written = await post(client, headers, f'/lorebooks/{book["id"]}/entries', {'name': '수로 쥐', 'kind': 'monster'})
     body: dict = {'title': '숲'}
     if rulebook:
         body['rulebook_id'] = (await post(client, headers, '/rulebooks', {'title': 'srd5'}))['id']
     if attach:
-        body['bestiary_ids'] = [bestiary['id']]
+        body['lorebook_ids'] = [book['id']]
     scenario = await post(client, headers, '/scenarios', with_model(body))
     return scenario, copied['created'][0], written
 
@@ -281,7 +281,7 @@ async def test_someone_elses_scenario_looks_like_it_does_not_exist(
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-async def test_a_monster_of_a_bestiary_not_attached_is_not_found(client: AsyncClient, my_headers: dict, wolf_id: str):
+async def test_a_monster_of_a_lorebook_not_attached_is_not_found(client: AsyncClient, my_headers: dict, wolf_id: str):
     scenario, wolf, _ = await set_up(client, my_headers, wolf_id, attach=False)
 
     response = await client.get(proposal_url(scenario, wolf), headers=my_headers)

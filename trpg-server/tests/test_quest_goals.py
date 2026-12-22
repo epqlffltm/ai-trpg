@@ -45,7 +45,7 @@ pytestmark = pytest.mark.usefixtures('clean_tables')
 
 API = API_PREFIX
 LOREBOOKS_URL = f'{API}/lorebooks'
-BESTIARIES_URL = f'{API}/bestiaries'
+MONSTER_BOOKS_URL = f'{API}/lorebooks'
 RULEBOOKS_URL = f'{API}/rulebooks'
 SCENARIOS_URL = f'{API}/scenarios'
 TABLES_URL = f'{API}/tables'
@@ -93,15 +93,15 @@ async def make_world(client: AsyncClient, me: dict[str, str]) -> dict:
     """로어북(장소 둘, 물건 둘, 인물 하나, 사건 둘), 도감(들쥐), 룰북. 시나리오는 아직 없다."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='성문')
     entries = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='들의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='들의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
 
     async def entry(name: str, kind: str) -> dict:
         return await post(client, entries, me, name=name, keywords=[], content=f'{name}의 설명', kind=kind)
 
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await entry('성문', 'place'),
         'forest': await entry('숲', 'place'),
         'island': await entry('외딴섬', 'place'),
@@ -110,7 +110,7 @@ async def make_world(client: AsyncClient, me: dict[str, str]) -> dict:
         'lady': await entry('악역영애', 'person'),
         'rescue': await entry('왕녀 구출', 'event'),
         'secret': await entry('숨은 비밀', 'event'),
-        'rat': await post(client, monsters, me, name='들쥐', kind='beast', content='큰 쥐'),
+        'rat': await post(client, monsters, me, name='들쥐', kind='monster', monster_kind='beast', content='큰 쥐'),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
     }
 
@@ -119,8 +119,7 @@ async def make_scenario(client: AsyncClient, me: dict[str, str], world: dict, qu
     body = {
         'title': '성문',
         'rulebook_id': world['rulebook']['id'],
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'openings': [OPENING],
         'default_sheet': SHEET,
         'default_npc_sheet': SHEET,

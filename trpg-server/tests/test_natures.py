@@ -20,9 +20,9 @@ from fastapi import status
 from httpx import AsyncClient
 from pydantic import ValidationError
 
-from app.assets.bestiaries.models import MonsterKind
 from app.assets.scenarios.snapshot import SNAPSHOT_FORMAT
 from app.assets.scenarios.upgrades import CLASSIC_MONSTER_IMMUNITIES, CLASSIC_NATURES, UPGRADES, upgrade_from_66
+from app.engine.monster_kinds import MonsterKind
 from app.engine.ruleset import Ruleset
 from app.engine.templates import SRD5
 from app.tables.monsters import immunities, kind_immunities

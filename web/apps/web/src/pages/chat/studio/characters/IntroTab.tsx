@@ -26,7 +26,7 @@ export function IntroTab({ character }: { character: AssetCharacterDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={hint !== undefined}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <TextAreaField
         label="소개(HTML)"

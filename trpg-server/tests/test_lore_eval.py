@@ -206,7 +206,7 @@ def broken(change) -> list[str]:
         (lambda d: d['entries'][0].update(content='가' * 501), '내용은'),
         (lambda d: d['entries'].append('리엔'), '하나하나가 사전'),
         # 질의의 kind(name, meaning …)와 다른 칸이다. 틀렸다는 말도 항목의 종류를 알려 준다
-        (lambda d: d['entries'][0].update(kind='monster'), 'kind 는 person'),
+        (lambda d: d['entries'][0].update(kind='dragon'), 'kind 는 person'),
         (lambda d: d['entries'][0].update(kind='name'), 'kind 는 person'),
     ],
 )

@@ -38,9 +38,9 @@ from app.tables.models import NpcStatus
 from tests.narration_model import asset_body
 from tests.sheets import SHEET, make_sheet
 from tests.test_monster_turns import (
-    BESTIARIES_URL,
     LOREBOOKS_URL,
     ME,
+    MONSTER_BOOKS_URL,
     RULEBOOKS_URL,
     SCENARIOS_URL,
     TABLES_URL,
@@ -78,16 +78,16 @@ async def make_world(client: AsyncClient, me: dict) -> dict:
     """수로 입구와 약사와 약초가 든 로어북. 수로 쥐와 해골 병사가 든 도감. 룰북."""
     lorebook = await post(client, LOREBOOKS_URL, me, title='지하 수로')
     url = f'{LOREBOOKS_URL}/{lorebook["id"]}/entries'
-    bestiary = await post(client, BESTIARIES_URL, me, title='지하 수로의 것들')
-    monsters = f'{BESTIARIES_URL}/{bestiary["id"]}/monsters'
+    monster_book = await post(client, MONSTER_BOOKS_URL, me, title='지하 수로의 것들')
+    monsters = f'{MONSTER_BOOKS_URL}/{monster_book["id"]}/entries'
     return {
         'lorebook': lorebook,
-        'bestiary': bestiary,
+        'monster_book': monster_book,
         'gate': await post(client, url, me, name='수로 입구', kind='place'),
         'healer': await post(client, url, me, name='약사', kind='person'),
         'herb': await post(client, url, me, name='약초', kind='item'),
-        'rat': await post(client, monsters, me, name='수로 쥐', kind='beast'),
-        'skeleton': await post(client, monsters, me, name='해골 병사', kind='undead'),
+        'rat': await post(client, monsters, me, name='수로 쥐', kind='monster', monster_kind='beast'),
+        'skeleton': await post(client, monsters, me, name='해골 병사', kind='monster', monster_kind='undead'),
         'rulebook': await post(client, RULEBOOKS_URL, me, title='룰북'),
     }
 
@@ -101,8 +101,7 @@ def scenario_body(world: dict, healer_hp: int = 10, allied: list[str] | None = N
     return {
         'title': '지하 수로',
         'rulebook_id': world['rulebook']['id'],
-        'lorebook_ids': [world['lorebook']['id']],
-        'bestiary_ids': [world['bestiary']['id']],
+        'lorebook_ids': [world['lorebook']['id'], world['monster_book']['id']],
         'openings': ['물 떨어지는 소리가 난다.'],
         'default_sheet': SHEET,
         'default_npc_sheet': SHEET,

@@ -27,7 +27,7 @@ import {
 import { SheetFields } from './SheetFields';
 import { MAX_CARRIED_EQUIPMENT, MAX_CARRIED_INVENTORY } from './stacksForm';
 import { StacksEditor } from './StacksEditor';
-import type { MonsterChoice } from './useBestiaryMonsters';
+import type { MonsterChoice } from './useLoreMonsters';
 import type { EntryChoice } from './useLoreEntries';
 import { useScenarioSave } from './useScenarioSave';
 
@@ -50,8 +50,8 @@ export function MonsterSheetsSection({ scenario, rules, monsters, items }: Props
   return (
     <section className="page-section" aria-labelledby="monster-sheets-heading">
       <h2 id="monster-sheets-heading">몬스터 시트</h2>
-      <p className="hint">붙인 몬스터 모음의 몬스터마다 숫자, 공격, 지닌 물건, 타고난 방어를 정합니다. 시트를 적은 몬스터만 이 시나리오에 나옵니다. 창에서 저장하면 바로 저장됩니다.</p>
-      {rows.length === 0 ? <p className="hint">붙인 몬스터 모음에 몬스터가 없습니다.</p> : null}
+      <p className="hint">붙인 로어북의 몬스터 항목마다 숫자, 공격, 지닌 물건, 타고난 방어를 정합니다. 시트를 적은 몬스터만 이 시나리오에 나옵니다. 창에서 저장하면 바로 저장됩니다.</p>
+      {rows.length === 0 ? <p className="hint">붙인 로어북에 몬스터 항목이 없습니다.</p> : null}
       <ul className="plain-list studio-list" aria-label="몬스터 시트">
         {rows.map((row) => {
           const sheet = scenario.monster_sheets.find((one) => one.monster_id === row.id);

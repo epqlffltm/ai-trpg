@@ -71,7 +71,7 @@ const PROBLEMS: Record<string, ProblemText> = {
   picture_entry_missing: { text: '붙인 로어북에 없는 항목의 그림이 있습니다.', section: 'pictures' },
   picture_wrong_kind: { text: '장소, 인물, 사건이 아닌 항목의 그림이 있습니다.', section: 'pictures' },
   picture_time_not_place: { text: '장소가 아닌 항목(인물, 사건)에 때마다의 그림이 있습니다. 때마다 바뀌는 것은 장소의 배경뿐입니다.', section: 'pictures' },
-  monster_sheet_missing: { text: '붙인 몬스터 모음에 없는 몬스터의 시트가 있습니다.', section: 'monsters' },
+  monster_sheet_missing: { text: '붙인 로어북의 몬스터 항목이 아닌 것의 시트가 있습니다.', section: 'monsters' },
   monster_sheet_invalid: { text: '룰북의 규칙에 맞지 않는 몬스터 시트가 있습니다.', section: 'monsters' },
   monster_attack_invalid: { text: '몬스터의 공격이 룰북에 없는 능력치나 난이도, 양, 막는 능력치를 씁니다.', section: 'monsters' },
   natural_armor_invalid: { text: '몬스터의 타고난 방어가 룰북에 없는 부위에 있습니다.', section: 'monsters' },

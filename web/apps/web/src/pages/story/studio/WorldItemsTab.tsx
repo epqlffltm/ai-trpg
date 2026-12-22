@@ -33,7 +33,7 @@ export function WorldItemsTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="물건" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={Object.keys(hints).length > 0} onSubmit={() => void submit()}>
+    <StudioForm label="물건" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={Object.keys(hints).length > 0} onSubmit={submit}>
       <p className="hint">사용자가 가지고 다니며 인물에게 건네는 물건입니다. 시작 소지품은 진행 탭에서, 건넸을 때 호감도가 어떻게 바뀌는지는 인물마다 정합니다.</p>
       {items.length === 0 ? <p>아직 물건이 없습니다.</p> : null}
       <ol className="plain-list" aria-label="물건">

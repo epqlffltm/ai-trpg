@@ -9,6 +9,7 @@ import { ShortcutsFields } from '../../../components/shortcuts/ShortcutsFields';
 import { shortcutDrafts, shortcutsHints, toShortcuts, type ShortcutDraft } from '../../../components/shortcuts/shortcutsForm';
 import { CharacterForm as StudioForm } from '../../chat/studio/characters/CharacterForm';
 import { useWorldSave } from './useWorldSave';
+import { LongHint } from '../../../components/LongHint';
 
 export function WorldShortcutsTab({ world }: { world: StoryWorldDetail }) {
   const [shortcuts, setShortcuts] = useState<ShortcutDraft[]>(() => shortcutDrafts(world.shortcuts));
@@ -27,12 +28,9 @@ export function WorldShortcutsTab({ world }: { world: StoryWorldDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
-      <p className="hint">
-        이야기에서 /이름 으로 부르면 본문이 그 턴의 말 끝에 붙어 모델에 갑니다(예: /회상). 서술의 요청일 뿐 시각, 장소, 호감도 같은 상태는 바꾸지
-        못합니다. 게시해야 세션에 들어가고, 같은 이름의 내 단축어보다 먼저입니다.
-      </p>
+      <LongHint lead="이야기에서 /이름 으로 부르면 본문이 그 턴의 말 끝에 붙어 모델에 갑니다(예: /회상). 서술의 요청일 뿐 시각, 장소, 호감도 같은 상태는 바꾸지 못합니다.">게시해야 세션에 들어가고, 같은 이름의 내 단축어보다 먼저입니다.</LongHint>
       <ShortcutsFields shortcuts={shortcuts} hints={hints} onChange={setShortcuts} />
     </StudioForm>
   );

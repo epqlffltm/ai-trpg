@@ -72,9 +72,6 @@ export const WorldEditPage = lazyPage(() => import('../pages/trpg/studio/worlds/
 export const LorebooksPage = lazyPage(() => import('../pages/trpg/studio/lorebooks/LorebooksPage'), 'LorebooksPage');
 export const LorebookNewPage = lazyPage(() => import('../pages/trpg/studio/lorebooks/LorebookNewPage'), 'LorebookNewPage');
 export const LorebookEditPage = lazyPage(() => import('../pages/trpg/studio/lorebooks/LorebookEditPage'), 'LorebookEditPage');
-export const BestiariesPage = lazyPage(() => import('../pages/trpg/studio/bestiaries/BestiariesPage'), 'BestiariesPage');
-export const BestiaryNewPage = lazyPage(() => import('../pages/trpg/studio/bestiaries/BestiaryNewPage'), 'BestiaryNewPage');
-export const BestiaryEditPage = lazyPage(() => import('../pages/trpg/studio/bestiaries/BestiaryEditPage'), 'BestiaryEditPage');
 export const ScenariosPage = lazyPage(() => import('../pages/trpg/studio/scenarios/ScenariosPage'), 'ScenariosPage');
 export const ScenarioNewPage = lazyPage(() => import('../pages/trpg/studio/scenarios/ScenarioNewPage'), 'ScenarioNewPage');
 export const ScenarioEditPage = lazyPage(() => import('../pages/trpg/studio/scenarios/ScenarioEditPage'), 'ScenarioEditPage');
@@ -104,7 +101,6 @@ export const ChatLorebookNewPage = lazyPage(() => import('../pages/chat/studio/l
 export const ChatLorebookEditPage = lazyPage(() => import('../pages/chat/studio/lorebooks/ChatLorebookEditPage'), 'ChatLorebookEditPage');
 export const StoryHomePage = lazyPage(() => import('../pages/story/StoryHomePage'), 'StoryHomePage');
 export const StorySessionPage = lazyPage(() => import('../pages/story/StorySessionPage'), 'StorySessionPage');
-export const WorldImportPage = lazyPage(() => import('../pages/story/import/WorldImportPage'), 'WorldImportPage');
 export const StoryWorldPage = lazyPage(() => import('../pages/story/StoryWorldPage'), 'StoryWorldPage');
 export const StoryWorldsStudioPage = lazyPage(() => import('../pages/story/studio/StoryWorldsStudioPage'), 'StoryWorldsStudioPage');
 export const StoryWorldNewPage = lazyPage(() => import('../pages/story/studio/StoryWorldNewPage'), 'StoryWorldNewPage');

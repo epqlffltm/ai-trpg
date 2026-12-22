@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/trpg/studio/collection/CollectionEditPage.tsx
-// 묶음 재료(로어북, 몬스터 모음, 캠페인) 하나의 화면. 위에 제목과 소개(고치기, 지우기), 아래에 담긴 것(children)이 있다.
+// 묶음 재료(로어북, 캠페인) 하나의 화면. 위에 제목과 소개(고치기, 지우기), 아래에 담긴 것(children)이 있다.
 // 이미 게시한 판은 게시할 때의 것으로 굳어 있어 여기서 고쳐도 바뀌지 않는다고 알린다(frozenNote, 없으면 시나리오의 판의 글).
 
 import { Notice } from '@ai-trpg/ui';
@@ -20,7 +20,7 @@ import { CollectionEditor } from './CollectionEditor';
 type Props = {
   kind: StudioKind;
   assetId: string;
-  /** 묶음 하나를 읽는다(로어북, 몬스터 모음) */
+  /** 묶음 하나를 읽는다(로어북, 캠페인) */
   load: (assetId: string, signal: AbortSignal) => Promise<AssetSummary>;
   update: (body: { title: string; description: string }) => Promise<AssetSummary>;
   /** 담긴 것의 영역 */

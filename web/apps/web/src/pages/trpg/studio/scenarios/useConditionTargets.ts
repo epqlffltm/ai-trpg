@@ -5,7 +5,7 @@
 
 import type { ScenarioDetail } from '../../../../api/types';
 import type { Targets } from './conditionsForm';
-import { monsterNameOf, useBestiaryMonsters } from './useBestiaryMonsters';
+import { monsterNameOf, useLoreMonsters } from './useLoreMonsters';
 import { useEarlierQuests, usesEarlierQuests } from './useEarlierQuests';
 import { useLoreEntries } from './useLoreEntries';
 
@@ -14,7 +14,7 @@ export function useConditionTargets(scenario: ScenarioDetail) {
   const places = useLoreEntries(scenario.lorebook_ids, 'place');
   const items = useLoreEntries(scenario.lorebook_ids, 'item');
   const npcs = useLoreEntries(scenario.lorebook_ids, 'person');
-  const monsters = useBestiaryMonsters(scenario.bestiary_ids);
+  const monsters = useLoreMonsters(scenario.lorebook_ids);
   const earlier = useEarlierQuests(usesEarlierQuests(scenario));
   const monsterName = monsterNameOf(monsters.monsters);
   const targets: Targets = {

@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/trpg/studio/collection/ItemsSection.tsx
-// 묶음에 담긴 것(로어북의 항목, 몬스터 모음의 몬스터)의 목록. 종류로 거르고, 더하기와 고치기는 창에서, 지우기는 한 번 더 묻는다.
+// 묶음에 담긴 것(로어북의 항목)의 목록. 종류로 거르고, 더하기와 고치기는 창에서, 지우기는 한 번 더 묻는다.
 // 무엇을 적는지(입력)는 쓰는 쪽이 form 으로 넘긴다. 이 파일은 목록과 창의 열고 닫기만 맡는다.
 
 import { Button, ChipGroup, Dialog, Notice } from '@ai-trpg/ui';

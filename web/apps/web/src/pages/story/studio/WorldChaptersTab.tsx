@@ -33,6 +33,7 @@ import { savedChoices, type Choice, type ConditionChoices } from './conditionsFo
 import { useWorldSave } from './useWorldSave';
 import { labelOr } from './worldLabels';
 import { castCharactersQuery } from './worldQueries';
+import { LongHint } from '../../../components/LongHint';
 
 export function WorldChaptersTab({ world }: { world: StoryWorldDetail }) {
   const [chapters, setChapters] = useState<ChapterDraft[]>(() => chapterDrafts(world));
@@ -53,11 +54,8 @@ export function WorldChaptersTab({ world }: { world: StoryWorldDetail }) {
   }
 
   return (
-    <StudioForm label="장" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasChaptersHints(hints)} onSubmit={() => void submit()}>
-      <p className="hint">
-        이야기를 장으로 나눕니다. 첫 장에서 시작하고, 행동마다 다음 장의 조건을 보아 맞으면 한 장씩 넘어갑니다. 장마다 그 장부터 열리는 장소와 이벤트, 로어북 항목을 고릅니다.
-        어느 장에도 고르지 않은 것은 처음부터 열려 있습니다. 장이 없으면 모두 처음부터 열려 있습니다.
-      </p>
+    <StudioForm label="장" busy={saving.busy} problem={saving.problem} saved={saving.saved} blocked={hasChaptersHints(hints)} onSubmit={submit}>
+      <LongHint lead="이야기를 장으로 나눕니다.">첫 장에서 시작하고, 행동마다 다음 장의 조건을 보아 맞으면 한 장씩 넘어갑니다. 장마다 그 장부터 열리는 장소와 이벤트, 로어북 항목을 고릅니다. 어느 장에도 고르지 않은 것은 처음부터 열려 있습니다. 장이 없으면 모두 처음부터 열려 있습니다.</LongHint>
       <p className="hint">뒤 장의 비밀을 적은 로어북 항목은 그 장에서 열어 주세요. 열리기 전에는 상시 항목이어도 모델에 가지 않습니다.</p>
       {chapters.length === 0 ? <p>아직 장이 없습니다.</p> : null}
       <ol className="plain-list" aria-label="장">

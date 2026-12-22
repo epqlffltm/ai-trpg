@@ -1,5 +1,5 @@
 // web/apps/web/src/pages/story/studio/StoryWorldEditPage.tsx
-// 세계관 고치기(D7, /story/studio/worlds/:worldId?tab=). 칸의 묶음마다 탭이 있고 탭마다 저장한다. PC 가 기본이다.
+// 세계관 고치기(D7, /story/studio/worlds/:worldId?tab=). 칸의 묶음마다 탭이 있고, 위의 저장 하나가 고친 탭만 차례로 저장한다(F6, WorkspaceSave). PC 가 기본이다.
 // 탭은 모두 그려 두고 고르지 않은 것을 숨긴다. 다른 탭에 갔다 와도 저장하지 않은 입력이 남는다.
 // 옆(좁은 화면에서는 위)에 게시 점검을 늘 둔다. 막는 것을 누르면 그 탭으로 간다. 모양은 캐릭터 고치기(C6)와 같다.
 
@@ -27,6 +27,7 @@ import { WORLDS_PATH } from './worldPaths';
 import { isMissingWorld } from './worldProblem';
 import { worldQuery } from './worldQueries';
 import { WORLD_TABS, worldTabLabel, worldTabOf, type WorldTab } from './worldTabs';
+import { WorkspaceSaveBar, WorkspaceSaveProvider } from '../../../components/workspace/WorkspaceSave';
 
 export function StoryWorldEditPage() {
   const { worldId = '' } = useParams();
@@ -62,8 +63,11 @@ function EditWorld({ world }: { world: StoryWorldDetail }) {
   const goTo = (next: WorldTab) => setParams({ tab: next }, { replace: true });
 
   return (
-    <>
-      <h1>{world.name}</h1>
+    <WorkspaceSaveProvider>
+      <div className="workspace-head">
+        <h1>{world.name}</h1>
+        <WorkspaceSaveBar />
+      </div>
       {wasCreated(location.state) ? <Notice>만들었습니다.</Notice> : null}
       <div className="scenario-editor">
         <WorldCheckPanel worldId={world.id} goTo={goTo} />
@@ -76,7 +80,7 @@ function EditWorld({ world }: { world: StoryWorldDetail }) {
           ))}
         </div>
       </div>
-    </>
+    </WorkspaceSaveProvider>
   );
 }
 

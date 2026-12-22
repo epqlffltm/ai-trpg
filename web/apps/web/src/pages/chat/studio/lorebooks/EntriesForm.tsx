@@ -44,7 +44,7 @@ export function EntriesForm({ lorebook }: { lorebook: AssetLorebookDetail }) {
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <p className="hint">이름과 내용이 모델에 갑니다. 키워드가 최근 대화에 나오면 그 항목을 읽고, 늘 넣기면 대화마다 읽습니다.</p>
       {entries.length === 0 ? <p>아직 항목이 없습니다.</p> : null}

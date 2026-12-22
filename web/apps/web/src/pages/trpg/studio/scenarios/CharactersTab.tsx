@@ -82,7 +82,7 @@ function CharactersForm({ scenario, rules }: { scenario: ScenarioDetail; rules: 
       problem={saving.problem}
       saved={saving.saved}
       blocked={Object.keys(hints).length > 0}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
     >
       <PlayersFields draft={draft} hint={hints.recommended_players} update={update} />
       <ModesFields draft={draft} rules={rules} hint={hints.character_modes} update={update} />

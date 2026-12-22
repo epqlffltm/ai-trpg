@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REFRESH_PATH } from '../../api/refresh';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../test/fakeFetch';
 import { renderApp } from '../../test/renderApp';
+import { saveButton } from '../../test/workspace';
 import { ME } from '../../test/tableFixtures';
 import {
   addShortcut,
@@ -187,7 +188,7 @@ describe('제작자 단축어', () => {
 
     const form = within(await screen.findByRole('form', { name: '단축어' }));
     await userEvent.type(form.getByLabelText('단축어 1의 설명'), '오늘의 일기');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(bodies(seen, 'PATCH', `${CHARACTERS}/${CHARACTER}`)).toHaveLength(1));
     expect(bodies(seen, 'PATCH', `${CHARACTERS}/${CHARACTER}`)[0]).toEqual({
@@ -208,7 +209,7 @@ describe('제작자 단축어', () => {
     await userEvent.click(form.getByRole('button', { name: '단축어 더하기' }));
     await userEvent.type(form.getByLabelText('단축어 1의 이름'), '회상');
     await userEvent.type(form.getByLabelText('단축어 1의 본문'), '어릴 적 여름을 떠올린다.');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(bodies(seen, 'PATCH', `${WORLDS}/${WORLD}`)).toHaveLength(1));
     expect(bodies(seen, 'PATCH', `${WORLDS}/${WORLD}`)[0]).toEqual({

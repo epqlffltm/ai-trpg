@@ -31,6 +31,7 @@ import { ConditionsEditor } from './ConditionsEditor';
 import { KINDS_FOR, withChapterKind, type Targets } from './conditionsForm';
 import { useConditionTargets } from './useConditionTargets';
 import { useScenarioSave } from './useScenarioSave';
+import { LongHint } from '../../../../components/LongHint';
 
 type Props = { scenario: ScenarioDetail };
 
@@ -58,10 +59,7 @@ export function AchievementsTab({ scenario }: Props) {
           ({achievements.length} / {MAX_ACHIEVEMENTS})
         </span>
       </h2>
-      <p className="hint">
-        이 작품의 업적을 답니다. 라운드가 닫힐 때 받는 조건이 채워졌으면 엔진이 그 테이블에 캐릭터를 갖고 앉은 모두에게 줍니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기
-        전까지 이름, 받는 법, 그림이 가려집니다. 차례가 시나리오 소개에 보이는 차례입니다. 창에서 저장하면 바로 저장됩니다.
-      </p>
+      <LongHint lead="이 작품의 업적을 답니다.">라운드가 닫힐 때 받는 조건이 채워졌으면 엔진이 그 테이블에 캐릭터를 갖고 앉은 모두에게 줍니다. 한 사람은 업적마다 한 번만 받습니다. 숨긴 업적은 받기 전까지 이름, 받는 법, 그림이 가려집니다. 차례가 시나리오 소개에 보이는 차례입니다. 창에서 저장하면 바로 저장됩니다.</LongHint>
       {failed ? <Notice tone="error">로어북의 항목을 불러오지 못했습니다. 이름이 보이지 않을 수 있습니다.</Notice> : null}
       <ProblemNotice problem={saving.problem} />
       {achievements.length === 0 ? <p className="hint">업적이 없습니다.</p> : null}

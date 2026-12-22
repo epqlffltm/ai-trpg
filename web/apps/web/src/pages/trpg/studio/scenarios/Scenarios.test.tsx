@@ -15,6 +15,7 @@ import { toggleId, toMaterialsBody, withChosen } from './materialsForm';
 import { addOpening, moveOpeningUp, openingsHints, OPENINGS_MAX } from './openingsForm';
 import { problemLine, warningLine } from './publishProblems';
 import { tabOf } from './scenarioTabs';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const SCENARIOS = `${GAME}/scenarios`;
@@ -51,7 +52,6 @@ function signedIn(routes: Routes = {}) {
     [`GET ${GAME}/rulebooks`]: () => json(200, { items: [summary(RULEBOOK, '수도원 규칙')], total: 1 }),
     [`GET ${GAME}/worlds`]: () => json(200, { items: [], total: 0 }),
     [`GET ${GAME}/lorebooks`]: () => json(200, { items: [summary(LOREBOOK, '수도원 사람들')], total: 1 }),
-    [`GET ${GAME}/bestiaries`]: () => json(200, { items: [], total: 0 }),
     [`GET ${SCENARIOS}/${ID}/versions`]: () => json(200, []),
     ...routes,
   });
@@ -152,16 +152,58 @@ describe('탭마다 저장', () => {
     await userEvent.selectOptions(materials.getByLabelText('룰북'), RULEBOOK);
     await userEvent.click(await materials.findByRole('checkbox', { name: '수도원 사람들' }));
     expect(materials.getByText('(1 / 10)')).toBeInTheDocument();
-    await userEvent.click(materials.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     expect(await materials.findByText('저장했습니다.')).toBeInTheDocument();
     expect(sent(seen, 'PATCH', `${SCENARIOS}/${ID}`)[0]?.body).toEqual({
       rulebook_id: RULEBOOK,
       world_id: null,
       lorebook_ids: [LOREBOOK],
-      bestiary_ids: [],
     });
     await vi.waitFor(() => expect(sent(seen, 'GET', `${SCENARIOS}/${ID}/publish-check`)).toHaveLength(2));
+  });
+
+  it('두 탭을 고치고 위의 저장 하나를 누르면 고친 탭만 차례로 보낸다(F6)', async () => {
+    const { seen } = signedIn({
+      [`GET ${SCENARIOS}/${ID}`]: () => json(200, scenario()),
+      [`GET ${SCENARIOS}/${ID}/publish-check`]: () => json(200, { ready: false, problems: ['rulebook_missing'] }),
+      [`PATCH ${SCENARIOS}/${ID}`]: (request) => json(200, scenario(request.body as Record<string, unknown>)),
+    });
+    renderApp(`/trpg/studio/scenarios/${ID}?tab=materials`);
+
+    const materials = await panel('재료');
+    await materials.findByRole('option', { name: '수도원 규칙' });
+    expect(saveButton()).toBeDisabled();
+    await userEvent.selectOptions(materials.getByLabelText('룰북'), RULEBOOK);
+    await userEvent.click(screen.getByRole('tab', { name: '기본' }));
+    const basics = await panel('기본');
+    await userEvent.clear(basics.getByLabelText('제목'));
+    await userEvent.type(basics.getByLabelText('제목'), '새 제목');
+    expect(saveStatus()).toHaveTextContent('저장하지 않은 칸 2곳');
+    await userEvent.click(saveButton());
+
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
+    const bodies = sent(seen, 'PATCH', `${SCENARIOS}/${ID}`).map((request) => request.body as Record<string, unknown>);
+    expect(bodies).toHaveLength(2);
+    expect(bodies.some((body) => body.title === '새 제목')).toBe(true);
+    expect(bodies.some((body) => body.rulebook_id === RULEBOOK)).toBe(true);
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it('고칠 것이 있는 탭은 보내지 않고 위에 그 탭의 이름을 알린다(F6)', async () => {
+    const { seen } = signedIn({
+      [`GET ${SCENARIOS}/${ID}`]: () => json(200, scenario()),
+      [`GET ${SCENARIOS}/${ID}/publish-check`]: () => json(200, { ready: true, problems: [] }),
+    });
+    renderApp(`/trpg/studio/scenarios/${ID}?tab=basics`);
+
+    const basics = await panel('기본');
+    await userEvent.clear(basics.getByLabelText('제목'));
+    await userEvent.type(basics.getByLabelText('제목'), ' ');
+
+    expect(saveStatus()).toHaveTextContent('고칠 것이 있는 칸: 기본');
+    expect(saveButton()).toBeDisabled();
+    expect(sent(seen, 'PATCH', `${SCENARIOS}/${ID}`)).toHaveLength(0);
   });
 
   it('스타팅을 더하고 앞으로 옮기고 지운 차례대로 보낸다. 빈 스타팅은 보내지 않는다', async () => {
@@ -175,13 +217,13 @@ describe('탭마다 저장', () => {
     const openings = await panel('스타팅');
     await openings.findByRole('textbox', { name: '스타팅 1' });
     await userEvent.click(openings.getByRole('button', { name: '스타팅 더하기' }));
-    expect(openings.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.type(openings.getByRole('textbox', { name: '스타팅 2' }), '문이 열린다.');
     await userEvent.click(openings.getByRole('button', { name: '스타팅 더하기' }));
     await userEvent.type(openings.getByRole('textbox', { name: '스타팅 3' }), '비가 그친다.');
     await userEvent.click(openings.getByRole('button', { name: '스타팅 2 앞으로' }));
     await userEvent.click(openings.getByRole('button', { name: '스타팅 3 지우기' }));
-    await userEvent.click(openings.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(sent(seen, 'PATCH', `${SCENARIOS}/${ID}`)[0]?.body).toEqual({ openings: ['문이 열린다.', '종이 울린다.'] }));
   });
@@ -199,12 +241,12 @@ describe('탭마다 저장', () => {
     const basics = await panel('기본');
     expect(await basics.findByText('추천 서술 모델이 12월 1일에 서비스를 마칩니다. 다른 모델로 바꿔 두세요.')).toBeInTheDocument();
     await userEvent.selectOptions(basics.getByLabelText('등급'), 'adult');
-    await userEvent.click(basics.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     expect(await basics.findAllByText('성인용은 본인인증으로 성인 확인을 한 사람만 고를 수 있습니다.')).toHaveLength(2);
 
     answer = json(422, { detail: '서비스 중인 모델이 아닙니다.', field: 'narration_model', reason: 'not_offered' });
     await userEvent.selectOptions(basics.getByLabelText('등급'), 'all');
-    await userEvent.click(basics.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
     expect(await basics.findAllByText('지금 서비스하지 않는 모델입니다. 추천 서술 모델을 다시 골라 주세요.')).toHaveLength(2);
   });
 });
@@ -244,7 +286,7 @@ describe('입력', () => {
     expect(toggleId(['a'], 'b', 2)).toEqual(['a', 'b']);
     expect(toggleId(['a', 'b'], 'c', 2)).toEqual(['a', 'b']);
     expect(toggleId(['a', 'b'], 'a', 2)).toEqual(['b']);
-    expect(toMaterialsBody({ rulebookId: '', worldId: 'w', lorebookIds: [], bestiaryIds: [] })).toMatchObject({ rulebook_id: null, world_id: 'w' });
+    expect(toMaterialsBody({ rulebookId: '', worldId: 'w', lorebookIds: [] })).toMatchObject({ rulebook_id: null, world_id: 'w' });
     expect(withChosen([summary('a', '가')] as never, ['a', 'z'])).toEqual([
       { id: 'a', title: '가' },
       { id: 'z', title: null },

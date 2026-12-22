@@ -1,20 +1,18 @@
 // web/apps/web/src/pages/trpg/studio/scenarios/materialsForm.ts
-// 시나리오의 재료 탭(룰북, 세계관, 로어북, 몬스터 모음)의 입력. 순수한 함수다.
-// 룰북과 세계관은 하나(비우면 null 로 뗀다), 로어북과 몬스터 모음은 10 개까지이고 목록을 통째로 보낸다.
+// 시나리오의 재료 탭(룰북, 세계관, 로어북)의 입력. 순수한 함수다. 몬스터는 로어북의 몬스터 항목이다(F9).
+// 룰북과 세계관은 하나(비우면 null 로 뗀다), 로어북은 10 개까지이고 목록을 통째로 보낸다.
 
 import type { AssetSummary, ScenarioDetail, ScenarioUpdate } from '../../../../api/types';
 
 export const MAX_LOREBOOKS = 10;
-export const MAX_BESTIARIES = 10;
 
-export type MaterialsDraft = { rulebookId: string; worldId: string; lorebookIds: string[]; bestiaryIds: string[] };
+export type MaterialsDraft = { rulebookId: string; worldId: string; lorebookIds: string[] };
 
 export function materialsDraft(scenario: ScenarioDetail): MaterialsDraft {
   return {
     rulebookId: scenario.rulebook_id ?? '',
     worldId: scenario.world_id ?? '',
     lorebookIds: scenario.lorebook_ids,
-    bestiaryIds: scenario.bestiary_ids,
   };
 }
 
@@ -30,7 +28,6 @@ export function toMaterialsBody(draft: MaterialsDraft): ScenarioUpdate {
     rulebook_id: draft.rulebookId || null,
     world_id: draft.worldId || null,
     lorebook_ids: draft.lorebookIds,
-    bestiary_ids: draft.bestiaryIds,
   };
 }
 

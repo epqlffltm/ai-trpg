@@ -22,6 +22,7 @@ import {
   type AchievementDraft,
 } from './achievementsForm';
 import { addCondition, changeCondition, type ConditionChoices } from './conditionsForm';
+import { saveButton } from '../../../test/workspace';
 
 const WORLDS = '/api/v1/asset/worlds';
 const ID = '00000000-0000-4000-8000-0000000000fa';
@@ -107,12 +108,12 @@ describe('업적 탭', () => {
     await userEvent.click(form.getByRole('button', { name: '업적 더하기' }));
     await userEvent.type(form.getByLabelText('업적 1의 이름'), '공원 산책');
     expect(form.getByText('받는 조건을 하나 이상 적어 주세요.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.type(form.getByLabelText('공원 산책의 받는 법(선택)'), '공원에 갔다');
     await userEvent.click(form.getByRole('checkbox', { name: /공원 산책: 숨긴 업적/ }));
     await userEvent.click(form.getByRole('button', { name: '공원 산책의 조건 더하기' }));
     await userEvent.selectOptions(form.getByLabelText('공원 산책의 조건 1의 대상'), 'park');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const body = patches(seen)[0] as { achievements: Record<string, unknown>[] };
@@ -140,7 +141,7 @@ describe('업적 탭', () => {
     expect(form.getByRole('button', { name: '첫걸음을(를) 위로' })).toBeDisabled();
     await userEvent.click(form.getByRole('button', { name: '소나기을(를) 위로' }));
     await userEvent.click(form.getByRole('button', { name: '첫걸음 지우기' }));
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     expect((patches(seen)[0] as { achievements: { id: string }[] }).achievements.map((one) => one.id)).toEqual(['b']);

@@ -11,6 +11,7 @@ import { installFakeFetch, json, tokens, type SeenRequest } from '../../../test/
 import { renderApp } from '../../../test/renderApp';
 import { addMember, castChoices, castDraft, castHints, hasCastHints, newCastDraft, toCastBody, toggleConfession, togglePanelField, togglePanelOverride } from './castForm';
 import { addCondition, changeCondition, conditionsHints, toConditions, valueChoices, type ConditionChoices } from './conditionsForm';
+import { saveButton } from '../../../test/workspace';
 
 const WORLDS = '/api/v1/asset/worlds';
 const ID = '00000000-0000-4000-8000-0000000000f8';
@@ -113,7 +114,7 @@ describe('인물 탭', () => {
     await userEvent.selectOptions(form.getByLabelText('미나의 일정 1의 조건 1의 종류'), 'affection_at_least');
     await userEvent.selectOptions(form.getByLabelText('미나의 일정 1의 조건 1의 대상'), (within(form.getByLabelText('미나의 일정 1의 조건 1의 대상')).getByRole('option', { name: '미나' }) as HTMLOptionElement).value);
     expect(form.getByText('단계를 골라 주세요.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
     await userEvent.selectOptions(form.getByLabelText('미나의 일정 1의 조건 1의 단계'), '호감');
 
     await userEvent.click(form.getByRole('button', { name: '미나의 선물 더하기' }));
@@ -121,7 +122,7 @@ describe('인물 탭', () => {
     await userEvent.click(form.getByLabelText('미나에게 고백할 수 있다'));
     await userEvent.selectOptions(form.getByLabelText('미나의 지도'), 'stage');
     await userEvent.selectOptions(form.getByLabelText('미나이(가) 지도에 보이는 단계'), '호감');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    await userEvent.click(saveButton());
 
     await waitFor(() => expect(patches(seen)).toHaveLength(1));
     const body = patches(seen)[0] as { cast: Record<string, unknown>[] };
@@ -148,7 +149,7 @@ describe('인물 탭', () => {
     await within(form.getByLabelText('인물 2의 캐릭터')).findByRole('option', { name: '미나' });
     await userEvent.selectOptions(form.getByLabelText('인물 2의 캐릭터'), MINA);
     expect(form.getByText('같은 캐릭터가 이미 다른 인물입니다.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveButton()).toBeDisabled();
   });
 });
 
