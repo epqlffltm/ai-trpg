@@ -7,7 +7,6 @@ asset-server/app/characters/documents.py::legacy_scenes chat-server/app/assets/s
 asset-server/app/characters/models.py::TimeOfDay chat-server/app/world/clock.py::TimeOfDay trpg-server/app/calendar/clock.py::TimeOfDay
 asset-server/app/exclusions.py::parse_creators trpg-server/app/listings/exclusions.py::parse_creators
 asset-server/app/genres.py::Genre trpg-server/app/listings/models.py::Genre
-asset-server/app/lorebooks/models.py::LoreKind trpg-server/app/assets/models.py::LoreKind
 asset-server/app/operators/models.py::OperatorAction chat-server/app/operators/models.py::OperatorAction story-server/app/operators/models.py::OperatorAction
 asset-server/app/personas/schemas.py::PersonaCopy chat-server/app/conversations/schemas.py::PersonaOut story-server/app/conversations/schemas.py::PersonaOut
 asset-server/app/reports/models.py::ReportReason chat-server/app/reports/models.py::ReportReason story-server/app/reports/models.py::ReportReason
