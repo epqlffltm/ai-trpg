@@ -25,8 +25,9 @@ from app.assets.scenarios.snapshot import CurrencySnapshot, NpcSheetSnapshot, Sn
 from app.assets.scenarios.upgrades import UPGRADES, upgrade_from_45
 from app.engine.action import ActionKind, BuyAction, PayAction, SellAction
 from app.events.models import EventType, TableEvent
-from app.rounds import prompt, trades
+from app.rounds import moves, prompt, trade_claims, trades
 from app.rounds.cast import CastMember
+from app.rounds.models import Declaration
 from app.rounds.move_lines import describe_move, describe_pay, describe_trade
 from app.rounds.narrator import Move, NarrationRequest, PayNote, TradeNote
 from app.tables import money, quests
@@ -373,6 +374,55 @@ def test_the_narrator_is_told_how_to_treat_money_only_when_there_is_money():
 
     assert prompt.MONEY_NOTE in with_money
     assert prompt.MONEY_NOTE not in without
+
+
+def test_a_text_only_declaration_is_tagged_and_explained():
+    # F38: 행동 없이 글만 "붕대를 산다"면 한 일의 줄에 꼬리표가 붙고, 결과의 줄에 없는 거래는 일어나지 않았다고 알린다
+    text_only = Move(character_name='도윤', content='붕대를 산다', text_only=True, money='은전 20닢')
+    acted = Move(character_name='도윤', content='붕대를 산다', money='은전 20닢')
+
+    told = prompt.round_text(request_with(text_only))
+    assert '도윤: 붕대를 산다 (행동 없음: 글만)' in told
+    assert prompt.TEXT_ONLY_NOTE in told
+    assert prompt.TEXT_ONLY_NOTE not in prompt.round_text(request_with(acted))
+    assert '(행동 없음: 글만)' not in prompt.round_text(request_with(acted))
+    # 사람이 보는 결과의 줄(기록, 가짜 서술자)에는 꼬리표가 없다
+    assert '(행동 없음: 글만)' not in describe_move(text_only)
+
+
+def test_only_a_declaration_without_an_action_is_text_only():
+    def declared(content: str | None, action: dict | None) -> Declaration:
+        return cast(Declaration, SimpleNamespace(content=content, action=action))
+
+    assert moves.is_text_only(declared('붕대를 산다', None))
+    assert not moves.is_text_only(declared('붕대를 산다', {'kind': 'buy'}))
+    assert not moves.is_text_only(declared('', None))
+    assert not moves.is_text_only(None)
+
+
+@pytest.mark.parametrize(
+    ('scene', 'claims'),
+    [
+        ('방금 전 거래를 마친 은전 스무 닢이 달그락거렸다.', True),
+        ('도윤은 붕대 한 묶음을 샀다.', True),
+        ('무진은 붕대를 건넸다.', True),
+        ('도윤은 붕대를 사려고 주머니를 뒤졌다.', False),
+        ('안개가 짙다.', False),
+    ],
+)
+def test_a_finished_trade_is_found_in_the_scene(scene: str, claims: bool):
+    assert trade_claims.claims_trade(scene) is claims
+
+
+def test_a_trade_in_the_scene_is_unbacked_only_without_an_exchange():
+    # 엔진이 바꾼 소지품이나 돈이 없을 때만 어긋난 것으로 센다(로그로만, F38)
+    scene = '도윤은 붕대 한 묶음을 샀다.'
+    bought = TradeNote(side='buy', merchant='무진', name='붕대', count=1, price='은전 5닢', traded=True)
+    idle = Move(character_name='도윤', content='붕대를 산다', text_only=True)
+
+    assert trade_claims.unbacked_trade([idle], scene)
+    assert not trade_claims.unbacked_trade([Move(character_name='도윤', content='산다.', trade=bought)], scene)
+    assert not trade_claims.unbacked_trade([idle], '안개가 짙다.')
 
 
 def labels_with(name: str = '금화', unit: str = '닢') -> Labels:

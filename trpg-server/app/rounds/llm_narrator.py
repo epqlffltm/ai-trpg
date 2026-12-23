@@ -37,6 +37,7 @@ from app.rounds.improvised import TaglessPreview
 from app.rounds.narrator import NO_PREVIEW, NarrationRequest, Preview
 from app.rounds.prompt import PROMPT_VERSION, build_messages
 from app.rounds.secret_names import SecretNames, guarded, leaked, redact
+from app.rounds.trade_claims import unbacked_trade
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +149,22 @@ def accept_completion(completion: Completion, max_length: int = SCENE_MAX_LENGTH
     if completion.truncated:
         return accept_truncated(completion.text, max_length)
     return accept_scene(completion.text, max_length)
+
+
+def warn_if_unbacked_trade(request: NarrationRequest, scene: str) -> None:
+    """엔진이 바꾼 소지품이나 돈이 없는데 서술이 거래를 마쳤다고 썼으면 경고로만 남긴다(F38, trade_claims)."""
+    if not unbacked_trade(request.moves, scene):
+        return
+    logger.warning(
+        '서술이 엔진에 없는 거래를 썼을 수 있다',
+        extra={
+            'operation': 'narration.trade_claim',
+            'result': 'unbacked',
+            'table_id': str(request.table_id),
+            'round': request.round_number,
+            'text_only': any(move.text_only for move in request.moves),
+        },
+    )
 
 
 def elapsed_ms(started: float) -> int:
@@ -289,4 +306,5 @@ class LLMNarrator:
             )
             raise
         await self.log.write(self.describe(sent, params, latency_ms, completion, digest=digest, input_chars=chars))
+        warn_if_unbacked_trade(sent, scene)
         return scene

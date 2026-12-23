@@ -310,6 +310,23 @@ async def test_a_long_request_is_cut_to_the_budget_before_it_is_sent():
     assert log.records[0].lore_entry_ids == tuple(note.entry_id for note in sent.lore)
 
 
+async def test_a_scene_with_a_trade_the_engine_did_not_make_is_logged(caplog):
+    # F38: 글만 "붕대를 산다"인데 서술이 거래를 마쳤다고 쓰면 경고로만 남긴다. 장면은 그대로다
+    request = NarrationRequest(
+        round_number=2, scene=OPENING, moves=[Move('도윤', '붕대를 산다', text_only=True)], story=STORY
+    )
+    reply = '도윤은 붕대 한 묶음을 샀다.'
+
+    with caplog.at_level('WARNING', logger='app.rounds.llm_narrator'):
+        scene = await LLMNarrator(FakeProvider(reply=reply), FakeCallLog()).narrate(request)
+
+    assert scene == reply
+    (warning,) = [
+        record for record in caplog.records if record.getMessage() == '서술이 엔진에 없는 거래를 썼을 수 있다'
+    ]
+    assert (warning.operation, warning.round, warning.text_only) == ('narration.trade_claim', 2, True)  # pyright: ignore[reportAttributeAccessIssue]
+
+
 async def test_a_request_over_the_budget_by_what_cannot_be_cut_is_still_sent(caplog):
     provider = FakeProvider(reply=REPLY)
     request = scoped_request(story=replace(STORY, setting='행성. ' * 3000))
