@@ -263,7 +263,10 @@ from app.rounds.time_words import duration_text, time_text
 #   narration-95: 행동 없이 글만 낸 선언의 한 일의 줄에 (행동 없음: 글만)이 붙고, 그런 선언이 있으면
 #                 소지품과 돈은 결과의 줄에 적힌 거래만 바뀌었다는 다루는 법이 한 줄 붙는다
 #                 (F38, VM 에서 글만 "붕대를 산다"에 서술이 "거래를 마쳤다"고 썼다)
-PROMPT_VERSION = 'narration-95'
+#   narration-96: 글이 있는 선언이 있으면 선언의 글은 하려는 일이고 소지품과 돈은 결과의 줄만 바뀌었다는
+#                 다루는 법이 붙는다. 글만 낸 선언의 다루는 법은 꼬리표의 뜻만 남는다
+#                 (F43, VM 에서 행동은 "가기"인데 글의 "붕대를 산다"에 서술이 상인과의 거래를 지어냈다)
+PROMPT_VERSION = 'narration-96'
 
 # 지난 기록을 몇 라운드까지 넣는가. 기본 단계의 값이다. 입력 단계마다 이만큼 더한다(history_rounds)
 HISTORY_ROUNDS = 3
@@ -547,10 +550,14 @@ MONEY_NOTE = (
     '[소지금]과 사고판 값은 게임 엔진이 관리하는 사실이다. 값을 새로 정하거나, 돈을 주거나 받는 장면을 지어내지 마라. '
     '거래와 건넨 돈은 결과의 줄 그대로 쓴다.'
 )
-# 글만 낸 선언이 있는 라운드에만 붙는 다루는 법(F38). 선언의 글이 사고팔기나 건네기를 말해도 엔진은 하지 않았다.
-# THIS_ROUND_ONLY 의 "선언한 그 행동을 한다"에 끌려 서술이 거래를 지어냈다. 금지하는 말 대신 일어난 것을 적는다
-TEXT_ONLY_NOTE = (
-    "'행동 없음: 글만'이 붙은 선언은 캐릭터의 말과 몸짓이다. "
+# 글만 낸 선언이 있는 라운드에만 붙는 꼬리표의 뜻(F38). 소지품과 돈은 DECLARED_TEXT_NOTE 가 다룬다
+TEXT_ONLY_NOTE = "'행동 없음: 글만'이 붙은 선언은 캐릭터의 말과 몸짓이다."
+# 글이 있는 선언이 있는 라운드에 붙는 다루는 법(F38, F43). 선언의 글이 사고팔기나 건네기를 말해도
+# 엔진은 행동(사기, 건네기 등)으로만 소지품과 돈을 바꾼다.
+# 행동이 "가기"여도 글의 "붕대를 산다"에 서술이 거래를 지어냈다.
+# THIS_ROUND_ONLY 의 "선언한 그 행동을 한다"에 끌린다. 금지하는 말 대신 일어난 것을 적는다
+DECLARED_TEXT_NOTE = (
+    '선언의 글은 캐릭터가 하려는 일과 말이다. 실제로 일어난 일은 결과의 줄이다. '
     '소지품과 돈은 결과의 줄에 적힌 거래와 변화만 일어났다. '
     '글에 적힌 사고팔기, 건네기, 줍기, 물건 쓰기가 결과의 줄에 없으면 그 일은 아직 이루어지지 않았다.'
 )
@@ -1160,6 +1167,8 @@ def round_text(request: NarrationRequest) -> str:
         lines.append(MONEY_NOTE)
     if any(move.text_only for move in request.moves):
         lines.append(TEXT_ONLY_NOTE)
+    if any(move.content for move in request.moves):
+        lines.append(DECLARED_TEXT_NOTE)
     if any(lost_before_acting(move) is not None for move in request.moves):
         lines.append(LOST_TURN_NOTE)
     if any(move.rest is not None or move.revival is not None for move in request.moves):

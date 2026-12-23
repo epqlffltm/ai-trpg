@@ -384,10 +384,21 @@ def test_a_text_only_declaration_is_tagged_and_explained():
     told = prompt.round_text(request_with(text_only))
     assert '도윤: 붕대를 산다 (행동 없음: 글만)' in told
     assert prompt.TEXT_ONLY_NOTE in told
+    assert prompt.DECLARED_TEXT_NOTE in told
     assert prompt.TEXT_ONLY_NOTE not in prompt.round_text(request_with(acted))
     assert '(행동 없음: 글만)' not in prompt.round_text(request_with(acted))
     # 사람이 보는 결과의 줄(기록, 가짜 서술자)에는 꼬리표가 없다
     assert '(행동 없음: 글만)' not in describe_move(text_only)
+
+
+def test_a_declaration_with_text_and_another_action_is_told_the_text_is_intent():
+    # F43: 행동은 "가기"인데 글이 "붕대를 산다"면, 거래는 결과의 줄에 있을 때만 일어났다고 알린다
+    moved = Move(character_name='도윤', content='붕대를 산다', money='은전 20닢')
+    silent = Move(character_name='도윤', content='', money='은전 20닢')
+
+    assert prompt.DECLARED_TEXT_NOTE in prompt.round_text(request_with(moved))
+    assert prompt.TEXT_ONLY_NOTE not in prompt.round_text(request_with(moved))
+    assert prompt.DECLARED_TEXT_NOTE not in prompt.round_text(request_with(silent))
 
 
 def test_only_a_declaration_without_an_action_is_text_only():
@@ -406,6 +417,11 @@ def test_only_a_declaration_without_an_action_is_text_only():
         ('방금 전 거래를 마친 은전 스무 닢이 달그락거렸다.', True),
         ('도윤은 붕대 한 묶음을 샀다.', True),
         ('무진은 붕대를 건넸다.', True),
+        ('떠돌이 상인은 붕대를 건네준 뒤, 주머니에서 은전을 꺼내어 받았다.', True),
+        ('상인은 은전을 꺼내어 받았다.', True),
+        ('도윤은 상인에게서 붕대를 건네받았다.', True),
+        ('도윤은 붕대를 건네주려 손을 뻗었다.', False),
+        ('도윤은 등대지기의 편지를 받았다.', False),
         ('도윤은 붕대를 사려고 주머니를 뒤졌다.', False),
         ('안개가 짙다.', False),
     ],
