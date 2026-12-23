@@ -404,6 +404,31 @@ groups:
           summary: '결제 서버가 {{ $labels.operation }} 를 받아들이지 않았다'
           description: TRPG 서버의 로그(operation=billing.{{ $labels.operation }}, error_code)와 narration_charges 의 failed 청구를 본다
 
+      - alert: TrpgRoundClockStalled
+        # 라운드의 시계(app/rounds/clock.py)는 5초마다 돈다. TRPG 서버가 떠 있는데 10분 동안 성공이 없으면 멈췄다(F32).
+        # 다시 띄우는 동안의 짧은 실패(이름을 찾지 못함, P17)로는 울리지 않는다
+        expr: |
+          (sum(increase(background_jobs_finished_total{service="trpg-server", operation="round.close_overdue", result="success"}[10m])) or vector(0)) == 0
+          and on() count(db_up{service="trpg-server"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 라운드의 시계가 10분 넘게 성공하지 않았다
+          description: 마감이 지난 라운드가 닫히지 않고, 떠난 사람의 자리 비움도 세지 않는다. TRPG 서버의 로그(operation=round.close_overdue, error_code)를 본다
+
+      - alert: TrpgChargeSettleStalled
+        # 청구 정리(app/billing/settler.py)는 5초마다 돈다. TRPG 서버가 떠 있는데 10분 동안 성공이 없으면 멈췄다(F32)
+        expr: |
+          (sum(increase(background_jobs_finished_total{service="trpg-server", operation="charge.settle", result="success"}[10m])) or vector(0)) == 0
+          and on() count(db_up{service="trpg-server"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 서술 값의 청구 정리가 10분 넘게 성공하지 않았다
+          description: 서술 값이 결제 서버에 맡겨지지 않는다. TRPG 서버의 로그(operation=charge.settle, error_code)와 TrpgChargesNotCaptured 를 본다
+
   - name: auth-server
     rules:
       - alert: AuthDatabaseUnreachable

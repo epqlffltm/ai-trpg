@@ -10,6 +10,7 @@ import { REFRESH_PATH } from '../../../../api/refresh';
 import type { WanderTable } from '../../../../api/types';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../../../test/fakeFetch';
 import { renderApp } from '../../../../test/renderApp';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 import { scenarioDetail } from '../../../../test/scenarioFixtures';
 import { ME, RULES } from '../../../../test/tableFixtures';
 import { improvisedHint, improvisedLine, toImprovised } from './improvisedForm';
@@ -146,23 +147,28 @@ describe('무작위 조우 표', () => {
 });
 
 describe('즉흥 조우', () => {
-  it('횟수를 고쳐 바로 보낸다. 0~20 이 아니면 보내기 전에 알린다', async () => {
+  it('횟수는 위의 저장 하나로 보낸다(F36). 0~20 이 아니면 그 칸으로 막는다', async () => {
     const { seen } = signedIn();
     renderApp(`/trpg/studio/scenarios/${ID}?tab=monsters`);
 
     const form = within(await screen.findByRole('form', { name: '즉흥 조우' }));
     const field = form.getByRole('textbox', { name: '테이블 하나의 횟수(0~20)' });
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    // 탭 안에 저장 단추가 따로 없다
+    expect(form.queryByRole('button', { name: '저장' })).toBeNull();
+    expect(saveButton()).toBeDisabled();
     await userEvent.clear(field);
     await userEvent.type(field, '21');
     expect(form.getByText('0~20 사이의 정수로 적어 주세요. 0 이면 꺼집니다.')).toBeInTheDocument();
-    expect(form.getByRole('button', { name: '저장' })).toBeDisabled();
+    expect(saveStatus()).toHaveTextContent('고칠 것이 있는 칸: 즉흥 조우');
+    expect(saveButton()).toBeDisabled();
     await userEvent.clear(field);
     await userEvent.type(field, '3');
-    await userEvent.click(form.getByRole('button', { name: '저장' }));
+    expect(saveStatus()).toHaveTextContent('저장하지 않은 칸 1곳');
+    await userEvent.click(saveButton());
 
     await vi.waitFor(() => expect(patches(seen)).toEqual([{ improvised_encounters: 3 }]));
     expect(await screen.findByText('(테이블 하나에 3번까지)')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
   });
 
   it('입력: 0~20 의 정수만 보낸다. 0 이면 꺼짐', () => {

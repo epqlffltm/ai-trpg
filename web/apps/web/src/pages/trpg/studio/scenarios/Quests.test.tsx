@@ -12,7 +12,7 @@ import { installFakeFetch, json, tokens, type SeenRequest } from '../../../../te
 import { renderApp } from '../../../../test/renderApp';
 import { scenarioDetail } from '../../../../test/scenarioFixtures';
 import { ME, RULES } from '../../../../test/tableFixtures';
-import { conditionDrafts, conditionLine, conditionsHints, KINDS_FOR, toConditions, withChapterKind, type Targets } from './conditionsForm';
+import { conditionDrafts, conditionLine, conditionsHints, countLabel, KINDS_FOR, toConditions, withChapterKind, type Targets } from './conditionsForm';
 import { earlierQuestChoices, usesEarlierQuests } from './useEarlierQuests';
 import { happeningDraft, happeningHints, happeningLine, toHappening } from './happeningForm';
 import { questDraft, toQuestRule } from './questForm';
@@ -250,6 +250,10 @@ describe('퀘스트·사건 입력', () => {
     expect(conditionsHints([{ kind: 'quest_failed', target: HUNT, count: '1', consume: false }], HUNT)[0]).toBe('자기 자신을 가리킬 수 없습니다.');
     const ghoul = { kind: 'defeat_monster' as const, target: GHOUL, count: '100', consume: true };
     expect(conditionsHints([ghoul], HUNT)[0]).toContain('개수');
+    // 개수 칸의 이름은 엔진이 견주는 방식이다(F40): 쓰러뜨리기·지니기는 이상, 잃기는 그보다 적어지면
+    expect(countLabel('hold_item', 99)).toBe('개수(이 개수 이상, 1~99)');
+    expect(countLabel('defeat_monster', 99)).toBe('개수(이 개수 이상, 1~99)');
+    expect(countLabel('lose_item', 99)).toBe('개수(이 개수보다 적어지면, 1~99)');
     expect(toConditions([{ ...ghoul, count: '2' }, { kind: 'reach_place', target: GATE, count: '5', consume: true }], true)).toEqual([
       { kind: 'defeat_monster', target: GHOUL, count: 2, consume: false },
       { kind: 'reach_place', target: GATE, count: 1, consume: false },

@@ -16,7 +16,7 @@ import { aidHints, aidLine, newAidDraft } from './itemAidsForm';
 import { effectHints, newEffectDraft, toggleCure } from './itemEffectsForm';
 import { itemRuleDraft, itemRuleHints, itemRuleLine, toItemRule } from './itemRuleForm';
 import { stacksHints } from './stacksForm';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -114,7 +114,7 @@ describe('물건·돈 탭', () => {
     await userEvent.click(row.getByRole('checkbox', { name: '보조손' }));
     await userEvent.click(saveButton());
 
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)[0]).toEqual({
       currency: { name: '금화', unit: '닢', starting: 20, sell_percent: 50 },
       starting_items: [{ entry_id: SWORD, count: 1, wear: ['main_hand', 'off_hand'] }],

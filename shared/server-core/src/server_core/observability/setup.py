@@ -12,6 +12,10 @@ uvicorn 은 제 로거(uvicorn, uvicorn.error, uvicorn.access)에 제 처리기�
   - uvicorn.access(요청마다 한 줄)는 끈다. 같은 일을 이 서버의 미들웨어(middleware.py)가 공통 규격으로 한다.
     uvicorn 의 줄에는 실제 주소가 그대로 적힌다. 주소에는 테이블의 ID 같은 값이 들어 있다.
   - "Exception in ASGI application" 은 버린다. 처리하지 못한 예외는 미들웨어가 식별자와 함께 이미 적었다.
+
+다른 서버를 부르는 httpx(와 그 아래의 httpcore)는 요청마다 INFO 한 줄을 남긴다. 30초마다 부르는
+끊긴 세션의 목록(session-revocations)만으로 서버마다 하루 수천 줄이 되어 봐야 할 줄을 묻는다(F31).
+이 두 로거는 WARNING 부터 남긴다. 부르기의 실패는 부르는 쪽의 코드가 식별자와 함께 따로 적는다.
 """
 
 import logging
@@ -25,6 +29,8 @@ from server_core.settings import CoreSettings
 _UVICORN_LOGGERS = ('uvicorn', 'uvicorn.error')
 # 끄는 uvicorn 의 로거
 _UVICORN_ACCESS_LOGGER = 'uvicorn.access'
+# 요청마다 INFO 를 남기는 HTTP 클라이언트의 로거들. WARNING 부터 남긴다(F31)
+_CLIENT_LOGGERS = ('httpx', 'httpcore')
 # uvicorn 이 처리하지 못한 예외를 적을 때의 글. 앞부분만 본다
 _UVICORN_UNHANDLED = 'Exception in ASGI application'
 
@@ -114,6 +120,12 @@ def route_uvicorn_logs() -> None:
     access_logger.disabled = True
 
 
+def quiet_client_logs() -> None:
+    """HTTP 클라이언트(httpx, httpcore)의 요청마다의 줄을 끈다. 경고와 오류는 남긴다."""
+    for name in _CLIENT_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 def configure_logging(settings: CoreSettings) -> None:
     """
     이 서버의 로그를 공통 규격으로 건다. 여러 번 불러도 처리기는 하나다.
@@ -125,3 +137,4 @@ def configure_logging(settings: CoreSettings) -> None:
     attach_json_handler(root, service_info(settings))
     root.setLevel(settings.log_level.upper())
     route_uvicorn_logs()
+    quiet_client_logs()

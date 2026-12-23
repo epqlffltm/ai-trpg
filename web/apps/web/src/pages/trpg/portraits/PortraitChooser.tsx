@@ -7,10 +7,11 @@
 
 import { Button } from '@ai-trpg/ui';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { deletePortrait, uploadPortrait, type Portrait } from '../../../api/portraits';
 import type { FormProblem } from '../../../auth/problem';
+import { FileButton } from '../../../components/FileButton';
 import { IMAGE_ACCEPT, imageFileProblem } from '../../../components/imageFile';
 import { ProblemNotice } from '../../../components/ProblemNotice';
 import { MyPortrait } from './MyPortrait';
@@ -93,14 +94,12 @@ function PortraitShelf({ name, chosen, onChoose, onForget }: ShelfProps) {
 
 /** 새 그림 올리기. 올리면 바로 고른 그림이 된다 */
 function PortraitUpload({ onUploaded }: { onUploaded: (imageId: string) => void }) {
-  const inputId = useId();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<FormProblem | undefined>();
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  async function upload(files: File[]) {
+    const file = files[0];
     if (!file) return;
     const early = imageFileProblem(file);
     if (early) {
@@ -122,11 +121,7 @@ function PortraitUpload({ onUploaded }: { onUploaded: (imageId: string) => void 
 
   return (
     <div className="portrait-shelf__upload">
-      <label className="ui-field__label" htmlFor={inputId}>
-        새 그림 올리기
-      </label>
-      <input id={inputId} type="file" accept={IMAGE_ACCEPT} disabled={busy} onChange={(event) => void upload(event)} />
-      {busy ? <span aria-busy="true"> 올리는 중</span> : null}
+      <FileButton text="새 그림 올리기" accept={IMAGE_ACCEPT} busy={busy} onFiles={(files) => void upload(files)} />
       <p className="ui-field__hint">PNG, JPEG, WebP 그림을 10MB 까지 올립니다.</p>
       <ProblemNotice problem={problem} />
     </div>

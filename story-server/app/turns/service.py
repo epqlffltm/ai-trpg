@@ -475,7 +475,9 @@ def result_of(
     usage = {'input_tokens': completion.input_tokens, 'output_tokens': completion.output_tokens, 'cost_usd': cost}
     segments = known_images(segments, images or {})
     if not segments:
-        return TurnResult(segments=(), outcome=Outcome.FAILED, error_code=EMPTY, dropped=dropped, **usage)
+        return TurnResult(
+            segments=(), outcome=Outcome.FAILED, error_code=EMPTY, dropped=dropped, empty_text=completion.text, **usage
+        )
     if completion.truncated:
         return TurnResult(segments=segments, outcome=Outcome.PARTIAL, dropped=dropped, **usage)
     suggestions = tuple(parse_suggestions(split_answer(completion.text)[1]))
@@ -1121,6 +1123,26 @@ async def call_model(route: Route, start: TurnStart, params: GenerationParams, c
     return result_of(completion, route, *collector.finish(), start.images)
 
 
+def log_empty(start: TurnStart, result: TurnResult, limit: int) -> None:
+    """
+    말 조각이 하나도 남지 않은 답이면 모델의 글 앞부분(limit 자)을 로그로 남긴다(F42). limit 이 0 이면 남기지 않는다.
+
+    사람의 이야기가 담긴 글이라 staging 에서만 켠다(STORY_EMPTY_LOG_CHARS). 운영에서는 끈 채로 둔다.
+    빈 답의 원인(본문 없이 표식만 썼는지, 장면 밖의 인물로만 썼는지)을 가리려는 것이다.
+    """
+    if limit <= 0 or result.error_code != EMPTY or result.empty_text is None:
+        return
+    logger.warning(
+        '모델의 답에서 말 조각을 찾지 못했습니다',
+        extra={
+            'generation_id': str(start.generation_id),
+            'dropped': result.dropped,
+            'output_tokens': result.output_tokens,
+            'answer_head': result.empty_text[:limit],
+        },
+    )
+
+
 def log_dropped(start: TurnStart, result: TurnResult) -> None:
     """장면에 없는 인물의 줄을 버렸으면 로그로 남긴다(사람에게는 보이지 않는다)."""
     if result.dropped:
@@ -1264,6 +1286,7 @@ async def run_generation(
     stop: StopSwitch,
     recall: LoreRecall | None = None,
     finder: ReferenceFinder | None = None,
+    empty_log_chars: int = 0,
 ) -> None:
     """
     모델을 부르고, 흘려보내고, 저장하고, 맡긴다. 응답과 따로 도는 작업이다. 사람이 끊어도 끝까지 돈다.
@@ -1274,11 +1297,13 @@ async def run_generation(
     서버가 꺼지며 멈추면 받은 만큼 저장하고 멈춘다. 맡기는 것은 다음에 뜬 서버의 정리 작업이 한다.
     저장하다 실패하면(DB 가 없다) 응답에 실패를 알리고 끝낸다.
     차례와 홀드는 오래되면 풀린다(GENERATION_STALE, 정리 작업).
+    빈 답이면 empty_log_chars 만큼 모델의 글을 로그에 남긴다(0 이면 남기지 않는다, log_empty).
     """
     start = await with_recalled_lore(recall, start, with_lore)
     start = await with_found_references(finder, start, with_references)
     collector = collector_for(start, relay)
     result = await stoppable_call(session_factory, route, start, params, collector, clock, stop)
+    log_empty(start, result, empty_log_chars)
     try:
         answer = await save_result(session_factory, start, result, clock())
     except Exception:

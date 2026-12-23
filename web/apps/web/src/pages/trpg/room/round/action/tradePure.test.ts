@@ -8,7 +8,7 @@ import { ME, member, OTHER, RULES, sheet, tableDetail } from '../../../../../tes
 import { amountLabel, buyingCost, moneyLabel, sellingGain } from '../../money';
 import { actionLabel, outcomeLine } from '../roundView';
 import { actionHint, emptyActionDraft, type ActionDraft } from './actionDraft';
-import { availableKinds, merchants, sellableItems, stockChoices, type ActionContext } from './actionOptions';
+import { availableKinds, blockedKinds, merchants, sellableItems, stockChoices, type ActionContext } from './actionOptions';
 
 const SHOP = '00000000-0000-4000-8000-0000000000f4';
 const ANGRY = '00000000-0000-4000-8000-0000000000f5';
@@ -67,6 +67,25 @@ describe('사고팔기와 돈 건네기의 고를 거리', () => {
     expect(availableKinds(context(30, { currency: null }))).not.toEqual(expect.arrayContaining(['buy']));
     expect(availableKinds(context(30, { currency: { ...COIN, sell_percent: 0 } }))).not.toContain('sell');
     expect(availableKinds(context(30, {}, null))).not.toContain('buy');
+  });
+
+  it('고를 수 없는 사기·팔기·건네기는 흐리게 두고 까닭을 단다(F39). 이 판에 없는 것은 두지 않는다', () => {
+    const nobody = { round: 2, people: [], monsters: [] } as unknown as SceneCast;
+    expect(blockedKinds(context(30, {}, nobody))).toEqual([
+      { kind: 'buy', reason: '상인이 이곳에 없습니다' },
+      { kind: 'sell', reason: '상인이 이곳에 없습니다' },
+    ]);
+    expect(blockedKinds(context(0, {}, nobody))).toContainEqual({ kind: 'pay', reason: '가진 돈이 없습니다' });
+    expect(blockedKinds(context(30))).toEqual([]);
+    // 화폐가 없는 판에는 사기·팔기·돈 건네기가 없다. 장면을 아직 읽지 못했으면 까닭을 달지 않는다
+    expect(blockedKinds(context(30, { currency: null }, nobody)).map((entry) => entry.kind)).not.toContain('buy');
+    expect(blockedKinds(context(30, {}, null)).map((entry) => entry.kind)).not.toContain('buy');
+  });
+
+  it('혼자인 테이블에서는 건네기에 까닭을 단다', () => {
+    const alone = context(30, {});
+    alone.table.members.splice(1, 1);
+    expect(blockedKinds(alone)).toContainEqual({ kind: 'give', reason: '건넬 일행이 없습니다' });
   });
 
   it('상인은 살아 있고 적대하지 않는 이. 파는 것은 장비가 아니고 값이 있는 것', () => {

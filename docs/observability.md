@@ -979,6 +979,8 @@ Prometheus(규칙을 15초마다 평가) ─▶ Alertmanager(묶기, 되풀이, 
 | trpg-server | `TrpgNarrationsFailing` | warning | 지난 30분의 서술이 셋 이상이고 20% 넘게 실패한 것이 5분 이어진다 |
 | trpg-server | `TrpgChargesNotCaptured` | warning | 확정할 청구(`capture_due`)가 30분 동안 남아 있다. 결제 서버가 죽어 있다 |
 | trpg-server | `TrpgBillingRejected` | warning | 지난 15분에 결제 서버가 받아들이지 않은 부르기가 있다. 일(`operation`)마다 울린다 |
+| trpg-server | `TrpgRoundClockStalled` | warning | TRPG 서버가 떠 있는데 라운드의 시계(`round.close_overdue`)가 10분 넘게 한 바퀴도 성공하지 않았다 |
+| trpg-server | `TrpgChargeSettleStalled` | warning | TRPG 서버가 떠 있는데 청구 정리(`charge.settle`)가 10분 넘게 한 바퀴도 성공하지 않았다 |
 | auth-server | `AuthDatabaseUnreachable` | critical | `db_up` 이 1분 동안 0 이다 |
 | auth-server | `AuthServerErrors` | warning | 5xx 가 10분 동안 5% 를 넘는다. 요청이 분당 3번 미만이면 세지 않는다. 상태 확인(`/health`, `/health/ready`)은 세지 않는다(#645) |
 | auth-server | `AuthMailWorkerStalled` | warning | 인증 서버가 떠 있는데 메일 워커가 10분 넘게 한 바퀴도 성공하지 않았다 |

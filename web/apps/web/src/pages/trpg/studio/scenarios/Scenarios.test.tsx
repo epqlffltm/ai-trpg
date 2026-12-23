@@ -154,7 +154,7 @@ describe('탭마다 저장', () => {
     expect(materials.getByText('(1 / 10)')).toBeInTheDocument();
     await userEvent.click(saveButton());
 
-    expect(await materials.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(sent(seen, 'PATCH', `${SCENARIOS}/${ID}`)[0]?.body).toEqual({
       rulebook_id: RULEBOOK,
       world_id: null,
@@ -206,6 +206,43 @@ describe('탭마다 저장', () => {
     expect(sent(seen, 'PATCH', `${SCENARIOS}/${ID}`)).toHaveLength(0);
   });
 
+  it('고친 칸을 처음 값으로 되돌리면 고치지 않은 것이다(F33)', async () => {
+    signedIn({
+      [`GET ${SCENARIOS}/${ID}`]: () => json(200, scenario()),
+      [`GET ${SCENARIOS}/${ID}/publish-check`]: () => json(200, { ready: true, problems: [] }),
+    });
+    renderApp(`/trpg/studio/scenarios/${ID}?tab=basics`);
+
+    const basics = await panel('기본');
+    const description = basics.getByLabelText('소개(선택)');
+    await userEvent.type(description, '!');
+    expect(saveStatus()).toHaveTextContent('저장하지 않은 칸 1곳');
+    await userEvent.type(description, '{Backspace}');
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it('고칠 것이 있는 칸의 이름을 누르면 그 탭을 열고 고칠 칸으로 간다(F35)', async () => {
+    signedIn({
+      [`GET ${SCENARIOS}/${ID}`]: () => json(200, scenario()),
+      [`GET ${SCENARIOS}/${ID}/publish-check`]: () => json(200, { ready: true, problems: [] }),
+    });
+    renderApp(`/trpg/studio/scenarios/${ID}?tab=basics`);
+
+    const basics = await panel('기본');
+    await userEvent.clear(basics.getByLabelText('제목'));
+    // 비운 제목은 그 칸에 알린다
+    expect(basics.getByText('제목을 적어 주세요.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: '지도' }));
+    expect(screen.getByRole('tab', { name: '기본' })).toHaveAttribute('aria-selected', 'false');
+
+    await userEvent.click(within(saveStatus()).getByRole('button', { name: '기본' }));
+
+    expect(screen.getByRole('tab', { name: '기본' })).toHaveAttribute('aria-selected', 'true');
+    await vi.waitFor(() => expect(basics.getByLabelText('제목')).toHaveFocus());
+  });
+
   it('스타팅을 더하고 앞으로 옮기고 지운 차례대로 보낸다. 빈 스타팅은 보내지 않는다', async () => {
     const { seen } = signedIn({
       [`GET ${SCENARIOS}/${ID}`]: () => json(200, scenario({ openings: ['종이 울린다.'] })),
@@ -245,7 +282,9 @@ describe('탭마다 저장', () => {
     expect(await basics.findAllByText('성인용은 본인인증으로 성인 확인을 한 사람만 고를 수 있습니다.')).toHaveLength(2);
 
     answer = json(422, { detail: '서비스 중인 모델이 아닙니다.', field: 'narration_model', reason: 'not_offered' });
+    // 등급을 처음 값으로 되돌리면 고친 것이 아니다(F33). 다른 칸을 고쳐 다시 보낸다
     await userEvent.selectOptions(basics.getByLabelText('등급'), 'all');
+    await userEvent.type(basics.getByLabelText('소개(선택)'), '!');
     await userEvent.click(saveButton());
     expect(await basics.findAllByText('지금 서비스하지 않는 모델입니다. 추천 서술 모델을 다시 골라 주세요.')).toHaveLength(2);
   });

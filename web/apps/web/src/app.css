@@ -1015,6 +1015,29 @@
   white-space: nowrap;
 }
 
+/* 그림 올리기의 단추(F37, FileButton). 파일 칸은 숨기고 label 을 둘째 단추 모양으로 그린다 */
+.file-button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-button > label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.file-button > input:focus-visible + label {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.file-button > input:disabled + label {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 /* 목록의 칸(Stitch 의 카드). 1단 면에 1px 선, 모서리 12px. 올리면 2단 면이 되고 선이 짙어진다 */
 .item-grid {
   list-style: none;
@@ -7196,4 +7219,15 @@ details.room-panel[open] > summary {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+/* 고칠 것이 있는 칸의 이름(F35). 누르면 그 탭의 고칠 칸으로 간다 */
+.workspace-save__goto {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ui-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

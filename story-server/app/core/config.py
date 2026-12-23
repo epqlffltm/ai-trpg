@@ -87,6 +87,9 @@ class Settings(CoreSettings, NotificationSettings, BillingSettings):  # pyright:
     story_suggestions: bool = True
     # 글의 다양함. 0 에 가까울수록 같은 입력에 비슷한 답이다. 받지 않는 모델에는 보내지 않는다(모델 목록)
     story_temperature: float = Field(default=0.9, ge=0, le=2)
+    # 빈 답(말 조각이 하나도 남지 않은 답)일 때 로그에 남길 모델의 글의 앞부분(글자 수, F42). 0 이면 남기지 않는다.
+    # 사람의 이야기가 담긴 글이다. staging 에서만 켠다(docker-compose.staging.yml). 운영에서는 0 으로 둔다
+    story_empty_log_chars: int = Field(default=0, ge=0, le=1000)
 
     # 굴리는 요약의 모델(모델 목록의 이름표). 싼 모델을 쓴다. 비우면 요약하지 않는다(app/memory/summarizer.py)
     summary_model: str = ''

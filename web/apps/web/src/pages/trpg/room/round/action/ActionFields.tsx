@@ -7,6 +7,7 @@ import type { ActionDraft } from './actionDraft';
 import { NAME_GUESS_MAX, WAIT_MAX_MINUTES } from './actionDraft';
 import {
   availableKinds,
+  blockedKinds,
   climbs,
   canAttachAction,
   coverHere,
@@ -44,6 +45,7 @@ export function ActionFields({ draft, ctx, onChange, error }: Props) {
         label="행동"
         value={draft.kind === 'none' ? '' : draft.kind}
         choices={kinds.map((kind) => ({ value: kind, label: ACTION_LABELS[kind] }))}
+        disabled={blockedKinds(ctx).map(({ kind, reason }) => ({ value: kind, label: `${ACTION_LABELS[kind]} — ${reason}` }))}
         empty="행동 없이(글만)"
         hint="한 라운드에 행동은 하나입니다. 결과는 라운드를 마감할 때 서버가 정합니다."
         onChange={(kind) => onChange({ kind: (kind || 'none') as ActionKind | 'none' })}

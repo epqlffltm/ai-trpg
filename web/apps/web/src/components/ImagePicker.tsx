@@ -3,10 +3,11 @@
 // 저장은 쓰는 쪽(탭)이 한다. 올린 그림은 아무 데도 붙이지 않아도 저장소에 남는다(주인만 본다).
 
 import { Button } from '@ai-trpg/ui';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useState } from 'react';
 import { uploadImage } from '../api/images';
 import type { FormProblem } from '../auth/problem';
 import { useImageUrl } from '../hooks/useImageUrl';
+import { FileButton } from './FileButton';
 import { describeUploadProblem, IMAGE_ACCEPT, imageFileProblem } from './imageFile';
 import { ProblemNotice } from './ProblemNotice';
 
@@ -25,9 +26,8 @@ export function ImagePicker({ label, imageId, onChange, hint, checkered = false 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<FormProblem | undefined>();
 
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  async function choose(files: File[]) {
+    const file = files[0];
     if (!file) return;
     const early = imageFileProblem(file);
     if (early) {
@@ -57,8 +57,9 @@ export function ImagePicker({ label, imageId, onChange, hint, checkered = false 
           alt={label}
         /> : null}
       {imageId !== null && !preview.url ? <p className="hint">{preview.failed ? '미리 보기를 불러오지 못했습니다.' : '붙인 그림이 있습니다.'}</p> : null}
-      <input id={inputId} type="file" accept={IMAGE_ACCEPT} disabled={busy} onChange={(event) => void choose(event)} />
-      {busy ? <span aria-busy="true"> 올리는 중</span> : null}
+      {/* 붙인 그림을 폼의 값으로도 둔다. 작업 공간이 고쳤는지를 칸 값으로 본다(F33, formSnapshot) */}
+      <input type="hidden" name={`image:${label}`} value={imageId ?? ''} />
+      <FileButton id={inputId} text={imageId === null ? '그림 올리기' : '다른 그림 올리기'} accept={IMAGE_ACCEPT} busy={busy} onFiles={(files) => void choose(files)} />
       {hint ? <p className="ui-field__hint">{hint}</p> : null}
       <ProblemNotice problem={problem} />
       {imageId !== null ? (
