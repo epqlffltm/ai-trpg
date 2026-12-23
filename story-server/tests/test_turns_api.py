@@ -294,8 +294,9 @@ async def test_an_answer_only_from_outside_the_scene_is_a_failure(
 async def test_an_answer_with_only_the_changes_block_is_empty(
     client: AsyncClient, app: FastAPI, conversation: dict, router: FakeRouter, billing: FakeBillingServer, mine: dict
 ):
-    # 본문 없이 즉흥 물건의 표식과 줄만 쓴 답은 말 조각이 남지 않아 빈 답이다(F42 의 짐작과 같은 모양). 청구하지 않는다
-    router.provider.pieces = ['<changes>\nfound 조약돌 | 부두 바닥']
+    # 본문 없이 표식과 줄만 쓴 답은 말 조각이 남지 않아 빈 답이다. 청구하지 않는다
+    # (즉흥 물건의 제안만 온 답은 서버가 살린다. tests/test_found_items_api.py)
+    router.provider.pieces = ['<changes>\naffection +1']
 
     response = await send(client, mine, conversation)
     await finished(app)

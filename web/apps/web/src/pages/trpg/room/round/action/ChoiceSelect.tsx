@@ -15,11 +15,13 @@ type Props = {
   hint?: string;
   /** 고를 수 없는 거리. 흐리게 보인다(F39) */
   disabled?: Choice[];
+  /** 칸 전체를 고를 수 없게 한다(앞의 칸을 먼저 골라야 할 때) */
+  locked?: boolean;
 };
 
-export function ChoiceSelect({ label, value, choices, onChange, empty, hint, disabled = [] }: Props) {
+export function ChoiceSelect({ label, value, choices, onChange, empty, hint, disabled = [], locked = false }: Props) {
   return (
-    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint={hint}>
+    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint={hint} disabled={locked}>
       {empty !== undefined ? <option value="">{empty}</option> : null}
       {choices.map((choice) => (
         <option key={choice.value} value={choice.value}>

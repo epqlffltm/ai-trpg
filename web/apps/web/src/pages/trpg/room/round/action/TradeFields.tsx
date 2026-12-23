@@ -26,15 +26,15 @@ export function BuyFields({ draft, ctx, onChange }: Props) {
   return (
     <div className="ability-grid">
       <ChoiceSelect label="상인" value={draft.target} choices={merchants(ctx)} empty="고르기" onChange={(target) => onChange({ target, item: '' })} />
-      {draft.target ? (
-        <ChoiceSelect
-          label="살 물건"
-          value={draft.item}
-          choices={stockChoices(ctx, draft.target)}
-          empty="고르기"
-          onChange={(item) => onChange({ item, count: 1 })}
-        />
-      ) : null}
+      {/* 칸이 나중에 생기면 화면이 움직인다. 처음부터 두고, 상인을 고르기 전에는 잠근다 */}
+      <ChoiceSelect
+        label="살 물건"
+        value={draft.item}
+        choices={draft.target ? stockChoices(ctx, draft.target) : []}
+        empty={draft.target ? '고르기' : '상인을 먼저 고르세요'}
+        locked={!draft.target}
+        onChange={(item) => onChange({ item, count: 1 })}
+      />
       <CountField draft={draft} max={draft.item ? stockCount(ctx, draft.target, draft.item) : 1} onChange={onChange} />
       <MoneyNote ctx={ctx} label="낼 돈" amount={price !== null && Number.isInteger(draft.count) ? buyingCost(price, draft.count) : null} />
     </div>

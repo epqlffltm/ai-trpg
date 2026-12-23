@@ -344,6 +344,8 @@ event: failed   data: {"code": "timeout"}                                    답
 - **제안.** 판이 허용하고(`found_items_allowed`, 판의 형식 11. 10 까지는 허용) 자리가 남았으면 카드에 "[즉흥 물건]" 지시가 붙는다.
   모델은 본문 뒤 `<changes>` 에 `found 이름 | 어디서` 한 줄을 쓴다(`conversation_core/changes.py`). 흘리지 않고 저장하지 않는다.
   이름이 맞으면(1~20자, 꺾쇠·세로줄·콜론·제어 글자 없음, 판의 물건의 id 나 이름과 다름) 답의 `found_item` 에 `{"name", "note", "status": "offered"}` 를 적는다.
+  `found` 를 빼먹은 `이름 | 어디서` 줄도 제안으로 읽는다(작은 모델이 빼먹는다, F41).
+  본문 없이 제안만 온 답은 빈 답으로 버리지 않는다. 받을 수 있는 제안이면 서버가 "당신은 이름 하나를 집어 든다." 한 줄을 서술로 붙여 저장하고 값은 받지 않는다(기록의 `error_code` 는 `found_only`, F42).
 - **[넣기]·[두기].** `POST /api/v1/story/messages/{id}/found-item` `{"take": true|false}`. 가지의 끝인 답에서만 된다(409 `not_latest`).
   이미 골랐으면 409 `found_not_offered`. 넣을 때 다시 검사한다(422 `found_full`, `found_not_allowed`, `found_world_item`, `found_bad_name`).
   넣으면 그 답에 상태를 붙인다(소지품의 키 `found:이름`). 모델을 부르지 않고 청구하지 않는다.

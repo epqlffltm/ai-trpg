@@ -7,6 +7,7 @@
   - 카드에 즉흥 물건의 지시가 들어간다(판이 허용하고 자리가 있을 때). 허용하지 않으면 없다
   - 모델이 <changes> 에 found 줄을 쓰면 답에 제안(offered)이 붙는다. 본문과 조각에는 섞이지 않는다
   - 판의 물건과 같은 이름, 쓸 수 없는 이름은 제안으로 붙지 않는다
+  - found 를 빼먹은 줄도 제안으로 붙는다(F41). 본문 없이 제안만 온 답은 서버의 한 줄 서술로 살리고 값을 받지 않는다(F42)
   - [넣기]면 소지품에 found:이름 이 하나 늘고 다음 차례의 상태에 이어진다. [두기]면 그대로다. 두 번 고르지 못한다
   - 가지의 끝이 아닌 답에서는 고르지 못한다(not_latest). 자리가 차면 막는다(found_full)
   - 버리면 하나 준다. 판의 물건이나 없는 물건은 버리지 못한다
@@ -130,6 +131,50 @@ async def test_leaving_changes_nothing(
     left = await decide(client, mine, answer, False)
 
     assert (left.json()['found_item']['status'], left.json()['state']['items']) == ('left', {})
+
+
+async def test_a_proposal_without_the_keyword_is_offered(
+    app: FastAPI, client: AsyncClient, asset: FakeAsset, mine: dict, router: FakeRouter
+):
+    # 작은 모델은 found 를 빼먹는다(F41). | 가 있는 줄은 즉흥 물건으로 읽는다
+    conversation = await start_with_luna(client, asset, mine, ITEMS)
+
+    picked = ['@narration: 돌을 줍는다.\n<changes>\n조약돌 | 바닥 틈새\n']
+    answer = await say(app, client, mine, conversation, router, picked)
+
+    assert answer['found_item'] == {'name': '조약돌', 'note': '바닥 틈새', 'status': 'offered'}
+
+
+async def test_a_proposal_without_a_body_is_kept_with_a_server_line_and_free(
+    app: FastAPI, client: AsyncClient, asset: FakeAsset, mine: dict, router: FakeRouter, billing: FakeBillingServer
+):
+    # VM 의 실제 답(F42): 본문 없이 표식과 found 를 빼먹은 줄만 왔다.
+    # 서버가 한 줄 서술을 붙여 제안을 살리고 값은 받지 않는다
+    conversation = await start_with_luna(client, asset, mine, ITEMS)
+
+    answer = await say(app, client, mine, conversation, router, ['<changes>\n조약돌 | 바닥 틈새'])
+
+    assert [segment['text'] for segment in answer['segments']] == ['당신은 조약돌 하나를 집어 든다.']
+    assert answer['found_item'] == {'name': '조약돌', 'note': '바닥 틈새', 'status': 'offered'}
+    assert billing.balance(ME) == 1000
+    taken = await decide(client, mine, answer, True)
+    assert taken.json()['state']['items'] == {'found:조약돌': 1}
+
+
+async def test_a_body_less_answer_with_a_bad_proposal_stays_empty(
+    app: FastAPI, client: AsyncClient, asset: FakeAsset, mine: dict, router: FakeRouter, billing: FakeBillingServer
+):
+    # 받을 수 없는 제안(판의 물건과 같은 이름)이면 살리지 않고 빈 답 그대로다
+    conversation = await start_with_luna(client, asset, mine, ITEMS)
+    router.provider.pieces = ['<changes>\nfound 녹슨 열쇠\n']
+
+    response = await client.post(
+        f'{CONVERSATIONS_URL}/{conversation["id"]}/messages', json={'content': '열쇠를 줍는다.'}, headers=mine
+    )
+    await asyncio.gather(*list(app.state.turns))
+
+    assert parse_sse(response.text)[-1] == ('failed', {'code': 'empty'})
+    assert billing.balance(ME) == 1000
 
 
 @pytest.mark.parametrize('line', ['found 녹슨 열쇠', 'found <b>시계</b>', 'found ' + '가' * 30])

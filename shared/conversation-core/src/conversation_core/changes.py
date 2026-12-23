@@ -11,6 +11,9 @@
   move library      함께 다른 장소로 간다(장소의 id)
   found 낡은 회중시계 | 탁자 위에서  사용자가 판에 없는 소품을 주웠다(이름과 어디서, story 의 즉흥 물건 F27)
 
+작은 모델은 found 를 빼먹고 "낡은 회중시계 | 탁자 위에서"만 쓰기도 한다(F41). 다른 줄에는 | 가 없으므로
+| 가 있는 줄은 found 가 없어도 즉흥 물건으로 읽는다(FOUND_BARE_LINE). 이름이 비면 버린다.
+
 여기서는 모양만 읽는다(parse_changes). 해도 되는지와 크기의 상한은 쓰는 서버의 엔진이 본다
 (chat 서버의 app/world/proposals.py).
 모양이 틀린 줄은 버린다. 같은 종류가 여럿이면 처음 것만 쓴다. 오류로 만들지 않는다. 대화는 그대로다.
@@ -31,6 +34,8 @@ GIVE_LINE = re.compile(r'^give\s+([A-Za-z0-9_-]{1,40})$', re.IGNORECASE)
 MOVE_LINE = re.compile(r'^move\s+([A-Za-z0-9_-]{1,40})$', re.IGNORECASE)
 # 즉흥 물건(F27). 이름은 넉넉히 받고 길이와 글자는 쓰는 서버가 본다. | 뒤의 메모는 없어도 된다
 FOUND_LINE = re.compile(r'^found\s+([^|]{1,60}?)\s*(?:\|\s*(.{0,120}))?$', re.IGNORECASE)
+# found 를 빼먹은 즉흥 물건의 줄(F41). 다른 종류의 이름으로 시작하는 줄은 아니다
+FOUND_BARE_LINE = re.compile(r'^(?!(?:affection|give|move|found)\b)([^|]{1,60}?)\s*\|\s*(.{0,120})$', re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -100,8 +105,8 @@ def read_line(line: str, proposed: Proposed) -> Proposed:
     move = MOVE_LINE.match(text)
     if move and proposed.move is None:
         return replace(proposed, move=move.group(1))
-    found = FOUND_LINE.match(text)
-    if found and proposed.found is None:
+    found = FOUND_LINE.match(text) or FOUND_BARE_LINE.match(text)
+    if found and found.group(1).strip() and proposed.found is None:
         return replace(proposed, found=Found(name=found.group(1).strip(), note=(found.group(2) or '').strip()))
     return proposed
 
