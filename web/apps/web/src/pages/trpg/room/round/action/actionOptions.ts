@@ -16,6 +16,8 @@
 //   - 열기, 잠그기, 따기, 부수기, 고치기, 자물쇠 바꾸기(#281): 내 장소에 닿은 길에 지금 그것을 할 수 있어 보이는 문이 있을 때(doorOptions.ts).
 //     자물쇠 바꾸기는 자물쇠 물건도 지녀야 한다
 // 캐릭터가 쓰러졌거나 죽었으면 행동을 붙이지 못한다(글만 낸다).
+// 물건 쓰기, 건네기, 사기, 팔기, 돈 건네기는 고를 수 없을 때도 목록에 흐리게 두고 까닭을 단다(blockedKinds, F39).
+// 선언 칸이 "사고팔기, 건네기, 아이템 쓰기는 '행동'에서"라고 안내하므로 왜 없는지 알 수 있게 한다.
 // 동료를 해치는 것(#803)은 테이블의 정도와 그 동료가 받아들인 정도 중 낮은 것이 끔이 아닐 때만 고를 거리에 넣는다(allyTargets).
 
 import type { DeclaredAction, HeldItem, SceneCast, ScenePerson, TableDetail, TableMember } from '../../../../../api/types';
@@ -79,6 +81,40 @@ export function canAttachAction(me: TableMember): boolean {
 export function availableKinds(ctx: ActionContext): ActionKind[] {
   if (!canAttachAction(ctx.me)) return [];
   return ACTION_ORDER.filter((kind) => kindAvailable(kind, ctx));
+}
+
+/** 고를 수 없는 행동과 그 까닭. 목록에 흐리게 보인다(F39). 이 판에 없는 행동(화폐가 없는 판의 사기 같은 것)은 넣지 않는다 */
+export type BlockedKind = { kind: ActionKind; reason: string };
+
+/** 선언 칸의 안내("사고팔기, 건네기, 아이템 쓰기는 '행동'에서")에 나오는 행동 가운데 지금 고를 수 없는 것과 그 까닭 */
+export function blockedKinds(ctx: ActionContext): BlockedKind[] {
+  if (!canAttachAction(ctx.me)) return [];
+  return ACTION_ORDER.flatMap((kind) => {
+    if (kindAvailable(kind, ctx)) return [];
+    const reason = blockedReason(kind, ctx);
+    return reason ? [{ kind, reason }] : [];
+  });
+}
+
+/** 고를 수 없는 까닭. 이 판에 없는 행동이거나 장면을 아직 읽지 못했으면 null */
+function blockedReason(kind: ActionKind, ctx: ActionContext): string | null {
+  switch (kind) {
+    case 'use':
+      return '쓸 소모품이 없습니다';
+    case 'give':
+      return heldItems(ctx.me).length === 0 ? '건넬 물건이 없습니다' : '건넬 일행이 없습니다';
+    case 'pay':
+      if (!ctx.table.currency) return null;
+      return moneyOf(ctx.me) === 0 ? '가진 돈이 없습니다' : '건넬 일행이 없습니다';
+    case 'buy':
+      if (!ctx.table.currency || ctx.cast === null) return null;
+      return merchants(ctx).length === 0 ? '상인이 이곳에 없습니다' : '상인이 파는 것이 없습니다';
+    case 'sell':
+      if (!merchantsBuy(ctx.table) || ctx.cast === null) return null;
+      return merchants(ctx).length === 0 ? '상인이 이곳에 없습니다' : '팔 수 있는 물건이 없습니다';
+    default:
+      return null;
+  }
 }
 
 function kindAvailable(kind: ActionKind, ctx: ActionContext): boolean {

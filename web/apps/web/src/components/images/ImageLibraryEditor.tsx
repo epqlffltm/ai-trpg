@@ -4,9 +4,10 @@
 // 자동이면 모델이 설명을 보고 고른다. 직접이면 제작자가 시작 상황이나 이벤트 글에 자리표시를 넣는다(모델의 목록에 가지 않는다).
 
 import { Button, SelectField, TextField } from '@ai-trpg/ui';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { uploadImage } from '../../api/images';
 import type { FormProblem } from '../../auth/problem';
+import { FileButton } from '../FileButton';
 import { describeUploadProblem, IMAGE_ACCEPT, imageFileProblem } from '../imageFile';
 import { ProblemNotice } from '../ProblemNotice';
 import { ItemThumb } from './ItemThumb';
@@ -15,13 +16,10 @@ import { IMAGE_LIBRARY_MAX, newRow, placeholderOf, type ImageMode, type LibraryR
 type Props = { rows: LibraryRow[]; hints: Record<string, string>; onChange: (rows: LibraryRow[]) => void };
 
 export function ImageLibraryEditor({ rows, hints, onChange }: Props) {
-  const inputId = useId();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<FormProblem | undefined>();
 
-  async function add(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
+  async function add(files: File[]) {
     const early = files.map(imageFileProblem).find(Boolean);
     if (early) {
       setProblem({ message: early });
@@ -68,11 +66,7 @@ export function ImageLibraryEditor({ rows, hints, onChange }: Props) {
           </li>
         ))}
       </ul>
-      <label className="ui-field__label" htmlFor={inputId}>
-        그림 더하기
-      </label>
-      <input id={inputId} type="file" accept={IMAGE_ACCEPT} multiple disabled={busy} onChange={(event) => void add(event)} />
-      {busy ? <span aria-busy="true"> 올리는 중</span> : null}
+      <FileButton text="그림 더하기" accept={IMAGE_ACCEPT} multiple busy={busy} onFiles={(files) => void add(files)} />
       <ProblemNotice problem={problem} />
     </div>
   );

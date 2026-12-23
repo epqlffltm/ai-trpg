@@ -222,6 +222,7 @@ async def stream_turn(request: Request, start: TurnStart, now: datetime) -> Stre
         stop,
         state.lore_recall,
         state.reference_finder,
+        empty_log_chars=state.settings.story_empty_log_chars,
     )
     keep_running(request, start, stop, run)
     return StreamingResponse(encode_all(relay), media_type='text/event-stream', headers=STREAM_HEADERS)

@@ -675,6 +675,61 @@ tests:
               summary: 결제 서버가 capture 를 받아들이지 않았다
               description: TRPG 서버의 로그(operation=billing.capture, error_code)와 narration_charges 의 failed 청구를 본다
 
+  # TRPG 서버가 떠 있는데 라운드의 시계와 청구 정리가 멈추면 울린다(F32).
+  # 다시 띄우는 동안의 짧은 실패(1분)는 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'db_up{service="trpg-server", instance="server-a"}'
+        values: '1x40'
+      - series: 'background_jobs_finished_total{service="trpg-server", operation="round.close_overdue", result="success", instance="server-a"}'
+        values: '0+12x5 60 60+12x34'
+      - series: 'background_jobs_finished_total{service="trpg-server", operation="charge.settle", result="success", instance="server-a"}'
+        values: '0+12x5 60x34'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: TrpgRoundClockStalled
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: TrpgChargeSettleStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: TrpgChargeSettleStalled
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: 서술 값의 청구 정리가 10분 넘게 성공하지 않았다
+              description: 서술 값이 결제 서버에 맡겨지지 않는다. TRPG 서버의 로그(operation=charge.settle, error_code)와 TrpgChargesNotCaptured 를 본다
+
+  - interval: 1m
+    input_series:
+      - series: 'db_up{service="trpg-server", instance="server-a"}'
+        values: '1x30'
+      - series: 'background_jobs_finished_total{service="trpg-server", operation="round.close_overdue", result="success", instance="server-a"}'
+        values: '0+12x5 60x25'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TrpgRoundClockStalled
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: 라운드의 시계가 10분 넘게 성공하지 않았다
+              description: 마감이 지난 라운드가 닫히지 않고, 떠난 사람의 자리 비움도 세지 않는다. TRPG 서버의 로그(operation=round.close_overdue, error_code)를 본다
+
+  # TRPG 서버가 없는 곳(observability 만 띄운 PC)에서는 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'up{job="loki", instance="loki:3100"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: TrpgRoundClockStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: TrpgChargeSettleStalled
+        exp_alerts: []
+
   # 인증 서버의 DB: 닿지 않는 워커만 울린다
   - interval: 1m
     input_series:

@@ -25,7 +25,7 @@ import {
   type AchievementDraft,
 } from './achievementsForm';
 import { problemLine } from './publishProblems';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const CHARACTERS = '/api/v1/asset/characters';
 const ID = '00000000-0000-4000-8000-0000000000e9';
@@ -141,7 +141,7 @@ describe('캐릭터의 업적 탭', () => {
     await userEvent.selectOptions(within(form).getByLabelText(`${label}의 맞추는 법`), 'any');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)).toEqual([
       {
         achievements: [
@@ -185,7 +185,7 @@ describe('캐릭터의 업적 탭', () => {
     await userEvent.selectOptions(within(form).getByLabelText('단골의 조건 1의 대상'), '연인');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)).toEqual([
       { achievements: [{ ...SAVED, when: { match: 'all', items: [{ kind: 'affection_stage', value: '연인', count: 1 }] } }] },
     ]);

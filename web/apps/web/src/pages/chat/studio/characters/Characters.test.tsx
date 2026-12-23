@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REFRESH_PATH } from '../../../../api/refresh';
 import { installFakeFetch, json, tokens, type SeenRequest } from '../../../../test/fakeFetch';
 import { renderApp } from '../../../../test/renderApp';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const CHARACTERS = '/api/v1/asset/characters';
 const ID = '00000000-0000-4000-8000-0000000000e1';
@@ -143,7 +143,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.selectOptions(within(form).getByLabelText('장르'), '무협');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
       name: '세라',
       age: '스물',
@@ -207,7 +207,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.selectOptions(within(form).getByLabelText('처음 있는 장소'), '집');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as {
       places: { id: string; name: string }[];
       paths: unknown[];
@@ -258,7 +258,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.type(within(form).getByLabelText('시작 소지품 1의 수'), '2');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as { items: Record<string, unknown>[]; start_items: unknown[] };
     expect(body.items[0]).toEqual({ id: 'i1', name: '우산', description: '', kind: 'thing', consumable: false, giftable: false, image_id: image });
     expect(body.items[1]).toMatchObject({ name: '외투', kind: 'clothing', giftable: true, consumable: false, image_id: null });
@@ -282,7 +282,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByLabelText('처음 한 번만'));
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     const body = calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body as { affection: { rules: { id: string }[] } };
     expect(body.affection).toEqual({
       display: 'number',
@@ -316,7 +316,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByLabelText('호감도를 쓴다'));
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({ affection: null });
   });
 
@@ -345,7 +345,7 @@ describe('캐릭터 만들기', () => {
     await within(form).findByRole('img', { name: '집의 밤 배경' });
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
       image_id: '00000000-0000-4000-8000-00000000a001',
       places: [{ ...home, backgrounds: { night: '00000000-0000-4000-8000-00000000a002' } }],
@@ -389,7 +389,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.selectOptions(within(form).getByLabelText('캐릭터 그림 1의 차림'), '외투');
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
       sprites: [{ id: expect.stringMatching(/^sprite-[0-9a-f]{8}$/), image_id: sprite, expression: '웃음', outfit: 'coat' }],
     });
@@ -415,7 +415,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByLabelText('해금 대상'));
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({
       event_scenes: [{ ...scene, collectible: false, when: { kind: 'affection_stage', target: '연인' } }],
     });
@@ -450,7 +450,7 @@ describe('캐릭터 만들기', () => {
     await userEvent.click(within(form).getByRole('button', { name: '바다을(를) 앞으로' }));
     await userEvent.click(saveButton());
 
-    expect(await within(form).findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(calls(seen, 'PATCH', `${CHARACTERS}/${ID}`)[0]?.body).toEqual({ lorebooks: [sea.id, city.id] });
     expect(calls(seen, 'GET', '/api/v1/asset/lorebooks')[0]?.url).toContain('limit=100');
   });

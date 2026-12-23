@@ -16,7 +16,7 @@ import { defaultDefense } from './AttacksEditor';
 import { attackDrafts, attacksHints, toAttacks } from './attacksForm';
 import { allyChoices, hasNpcHints, npcDraft, npcHints, npcLine, withAlly } from './npcForm';
 import { problemLine } from './publishProblems';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -109,7 +109,7 @@ describe('인물 탭', () => {
       await userEvent.type(form.getByRole('textbox', { name }), value as string);
     }
     await userEvent.click(saveButton());
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)[0]).toEqual({ default_npc_sheet: { abilities: { str: 10, dex: 10, con: 10 }, max_hp: 8 } });
   });
 

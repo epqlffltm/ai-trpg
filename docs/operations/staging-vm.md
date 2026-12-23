@@ -370,6 +370,8 @@ ssh -i $HOME\.ssh\LightsailDefaultKey-ap-northeast-2.pem -L 18000:127.0.0.1:8000
 cd /srv/ai-trpg && git pull && docker compose up -d --build
 ```
 
+다시 띄우는 20초쯤 동안 서버들의 정리 작업이 `gaierror`(다른 컨테이너의 이름을 찾지 못함)로 error 를 남기고, 다른 서버의 목록을 받지 못한 warning(`ConnectError`)이 날 수 있다. 컨테이너를 하나씩 바꿔 끼우는 동안 이름이 잠깐 빠지기 때문이다. 그 뒤로 이어지지 않으면 정상이다. 경보는 1분이 넘게 이어져야 울린다.
+
 **토스페이먼츠의 테스트 결제로 바꾼다(#980).** 처음에는 가짜 결제 대행사다(`PAYMENT_PROVIDER=fake`). 토스페이먼츠의 상점관리자에서 **API 개별 연동 키**(결제위젯 키가 아니다)의 테스트 키 한 쌍을 받는다.
 자동결제(빌링)는 계약에서 따로 열어야 카드 등록 창이 뜬다. 클라이언트 키는 두 곳에 같은 값을 적는다. 화면은 빌드할 때 키를 싣고, 결제 서버는 같은 상점의 짝인지 본다.
 
@@ -389,6 +391,13 @@ rm docker/nginx/maintenance/maintenance.json
 ```
 
 **로그를 본다.** Grafana(4번의 사설망 주소) 또는 `docker compose logs --tail 100 <서비스>`.
+story 에서 "모델이 빈 답을 냈습니다"가 나면, staging 은 그 답의 앞 200자를 남긴다(`STORY_EMPTY_LOG_CHARS`): `docker compose logs --since 1h --no-log-prefix story-server | grep '말 조각을 찾지 못했습니다'`. 사람의 이야기가 담긴 글이라 운영에서는 켜지 않는다.
+
+**Grafana 의 비밀번호를 바꾼다.** Grafana 는 루트 `.env` 의 `GRAFANA_ADMIN_PASSWORD` 를 처음 뜰 때(데이터가 비었을 때)만 읽는다. 그 뒤에 `.env` 를 고쳐도 비밀번호는 그대로라 로그인이 안 된다. 고친 값을 맞추려면 아래를 돌린다. 브라우저가 예전 비밀번호를 채워 넣을 수 있으니 시크릿 창에서 손으로 친다.
+
+```bash
+cd /srv/ai-trpg && docker compose exec grafana grafana cli --homepath /usr/share/grafana admin reset-admin-password '<루트 .env 의 GRAFANA_ADMIN_PASSWORD>'
+```
 
 **볼륨마다의 크기를 본다.** 대시보드 `disks` 는 디스크마다의 합만 보인다. 무엇이 큰지는 한 번씩 손으로 본다. Prometheus 는 제 크기를 지표로도 낸다(Explore 에서 `prometheus_tsdb_storage_blocks_bytes`). Loki 와 Tempo 는 내지 않는다.
 

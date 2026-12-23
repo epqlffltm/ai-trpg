@@ -7,6 +7,7 @@ import { Button, Checkbox, SelectField, TextField } from '@ai-trpg/ui';
 import type { QuestConditionKind, QuestMatch } from '../../../../api/types';
 import {
   CONDITION_MAX_COUNT,
+  countLabel,
   isCounted,
   isEarlierQuest,
   kindLabel,
@@ -103,7 +104,7 @@ export function ConditionsEditor({ label, kinds, drafts, onChange, match, onMatc
             <TargetSelect draft={draft} targets={targets} onChange={(next) => change(index, next)} />
             {isCounted(draft.kind) ? (
               <TextField
-                label={`개수(1~${CONDITION_MAX_COUNT})`}
+                label={countLabel(draft.kind, CONDITION_MAX_COUNT)}
                 inputMode="numeric"
                 value={draft.count}
                 onChange={(event) => change(index, { ...draft, count: event.target.value })}

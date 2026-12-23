@@ -14,7 +14,7 @@ import { scenarioDetail } from '../../../../test/scenarioFixtures';
 import { ME } from '../../../../test/tableFixtures';
 import { listingHints, toListingBody } from './listingForm';
 import { describeListingProblem, describePublicationProblem } from './listingProblem';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -99,7 +99,7 @@ describe('소개 탭', () => {
     await userEvent.type(form.getByRole('textbox', { name: '태그(선택, 쉼표로 나눔)' }), '수도원, 언데드,');
     await userEvent.click(saveButton());
 
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(sent(seen, 'PATCH', LISTING)).toEqual([
       { tagline: '비 내리는 밤의 수도원', description: '종이 열 번 울린다.', genre: 'mystery', tags: ['수도원', '언데드'], unlisted: false, cover_image_id: null },
     ]);
@@ -117,7 +117,7 @@ describe('소개 탭', () => {
     const shelf = within(await cover.findByRole('region', { name: '표지 고르기' }));
     await userEvent.click(await shelf.findByRole('button', { name: '그림 1 고르기' }));
     await userEvent.click(saveButton());
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
 
     await userEvent.click(cover.getByRole('button', { name: '떼기' }));
     await userEvent.click(saveButton());
@@ -135,7 +135,7 @@ describe('소개 탭', () => {
     await userEvent.selectOptions(form.getByRole('combobox', { name: '공개 범위' }), '링크 공개');
     await userEvent.click(saveButton());
 
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect((sent(seen, 'PATCH', LISTING)[0] as { unlisted: boolean }).unlisted).toBe(true);
     expect(await form.findByText(`${window.location.origin}/trpg/scenarios/${ID}`)).toBeInTheDocument();
   });

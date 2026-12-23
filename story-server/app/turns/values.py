@@ -123,3 +123,5 @@ class TurnResult:
     input_tokens: int | None = None
     output_tokens: int | None = None
     cost_usd: Decimal | None = None
+    # 말 조각이 하나도 남지 않은 답(empty)의 모델 글. 저장하지 않는다. 설정이 켜졌을 때 앞부분만 로그에 남긴다(F42)
+    empty_text: str | None = None

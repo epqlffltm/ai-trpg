@@ -51,7 +51,7 @@ export function BasicsTab({ scenario }: { scenario: ScenarioDetail }) {
         maxLength={TITLE_MAX}
         value={draft.title}
         onChange={(event) => update({ title: event.target.value })}
-        error={draft.title === '' ? undefined : hints.title}
+        error={hints.title}
       />
       <TextAreaField
         label="소개(선택)"

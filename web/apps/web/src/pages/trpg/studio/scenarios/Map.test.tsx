@@ -13,7 +13,7 @@ import { scenarioDetail } from '../../../../test/scenarioFixtures';
 import { ME, RULES } from '../../../../test/tableFixtures';
 import { applyPlace, mapPlaces, newPlaceTrap, placeDraft, placeHints, placeLine, trapEntries } from './placesForm';
 import { routeDraft, routeHints, toRoute } from './routesForm';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -93,7 +93,7 @@ describe('지도 탭', () => {
     const form = within(await (await mapPanel()).findByRole('form', { name: '지도' }));
     await userEvent.selectOptions(form.getByRole('combobox', { name: '시작 장소' }), '');
     await userEvent.click(saveButton());
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)[0]).toEqual({ start_place: null });
   });
 

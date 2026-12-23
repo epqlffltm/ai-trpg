@@ -291,6 +291,43 @@ async def test_an_answer_only_from_outside_the_scene_is_a_failure(
     assert billing.balance(ME) == 100
 
 
+async def test_an_answer_with_only_the_changes_block_is_empty(
+    client: AsyncClient, app: FastAPI, conversation: dict, router: FakeRouter, billing: FakeBillingServer, mine: dict
+):
+    # 본문 없이 즉흥 물건의 표식과 줄만 쓴 답은 말 조각이 남지 않아 빈 답이다(F42 의 짐작과 같은 모양). 청구하지 않는다
+    router.provider.pieces = ['<changes>\nfound 조약돌 | 부두 바닥']
+
+    response = await send(client, mine, conversation)
+    await finished(app)
+
+    assert parse_sse(response.text)[-1] == ('failed', {'code': 'empty'})
+    assert billing.balance(ME) == 100
+
+
+async def test_an_empty_answer_is_logged_only_when_turned_on(
+    client: AsyncClient,
+    app: FastAPI,
+    conversation: dict,
+    router: FakeRouter,
+    mine: dict,
+    caplog: pytest.LogCaptureFixture,
+):
+    # 기본(0)이면 모델의 글을 로그에 남기지 않는다(F42)
+    router.provider.pieces = ['@jun: 아무도 없나?\n@준: 여기.']
+    await send(client, mine, conversation)
+    await finished(app)
+    assert not [record for record in caplog.records if record.getMessage() == '모델의 답에서 말 조각을 찾지 못했습니다']
+
+    # 켜면(staging) 앞부분만 남긴다
+    app.state.settings = app.state.settings.model_copy(update={'story_empty_log_chars': 10})
+    await send(client, mine, conversation, '다시')
+    await finished(app)
+    logged = [record for record in caplog.records if record.getMessage() == '모델의 답에서 말 조각을 찾지 못했습니다']
+    assert len(logged) == 1
+    assert logged[0].answer_head == '@jun: 아무도 '  # pyright: ignore[reportAttributeAccessIssue]
+    assert logged[0].dropped == 2  # pyright: ignore[reportAttributeAccessIssue]
+
+
 async def test_talking_while_a_choice_waits_drops_the_choice(
     client: AsyncClient,
     app: FastAPI,

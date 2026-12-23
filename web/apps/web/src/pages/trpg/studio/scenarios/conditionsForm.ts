@@ -119,6 +119,14 @@ export function isCounted(kind: QuestConditionKind): boolean {
   return COUNTED.includes(kind);
 }
 
+/**
+ * 개수 칸의 이름. 엔진이 견주는 방식을 그대로 적는다(trpg-server/app/rounds/quest_goals.py, F40).
+ * 쓰러뜨리기와 지니기는 그 개수 이상이면, 잃기는 그 개수보다 적어지면 이룬다.
+ */
+export function countLabel(kind: QuestConditionKind, max: number): string {
+  return kind === 'lose_item' ? `개수(이 개수보다 적어지면, 1~${max})` : `개수(이 개수 이상, 1~${max})`;
+}
+
 /** 조건 한 줄의 초안. chapter 는 장(chapter_at_least)일 때만 쓴다 */
 export type ConditionDraft = { kind: QuestConditionKind; target: string; chapter?: string; count: string; consume: boolean };
 

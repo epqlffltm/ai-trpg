@@ -315,6 +315,16 @@ def test_configuring_routes_uvicorn_logs_and_silences_its_access_log():
     assert logging.getLogger('uvicorn.access').disabled is True
 
 
+def test_configuring_quiets_the_http_client_request_lines():
+    # 다른 서버를 부를 때마다의 INFO 한 줄(httpx)은 남기지 않고, 경고부터 남긴다(F31)
+    configure_logging(make_test_settings())
+
+    for name in ('httpx', 'httpcore'):
+        logger = logging.getLogger(name)
+        assert not logger.isEnabledFor(logging.INFO)
+        assert logger.isEnabledFor(logging.WARNING)
+
+
 def test_the_settings_carry_who_this_server_is():
     settings = make_test_settings(app_environment='production', app_version='3f2a1b9', log_level='warning')
 

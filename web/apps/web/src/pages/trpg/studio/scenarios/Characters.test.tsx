@@ -14,7 +14,7 @@ import { ME, RULES } from '../../../../test/tableFixtures';
 import { charactersDraft, charactersHints, hpFormulaText, toCharactersBody, toggleMode } from './charactersForm';
 import { pregenDraft, pregenHints, toPregen } from './pregenForm';
 import { sheetDraft, sheetHints, toSheet } from './sheetForm';
-import { saveButton } from '../../../../test/workspace';
+import { saveButton, saveStatus } from '../../../../test/workspace';
 
 const GAME = '/api/v1/game';
 const ID = '00000000-0000-4000-8000-0000000000d1';
@@ -101,7 +101,7 @@ describe('캐릭터 탭', () => {
     await userEvent.click(form.getByRole('radio', { name: /각자 다 받음/ }));
     await userEvent.click(saveButton());
 
-    expect(await form.findByText('저장했습니다.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(saveStatus()).toHaveTextContent('저장했습니다.'));
     expect(patches(seen)[0]).toEqual({
       recommended_players: { min: 2, max: 4 },
       character_modes: ['pregen', 'custom', 'manual', 'rolled'],
