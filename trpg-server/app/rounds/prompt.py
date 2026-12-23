@@ -33,7 +33,7 @@ GM 의 서술을 부탁하는 메시지를 조립한다. 순수 함수다. DB �
 틀을 바꾸면 PROMPT_VERSION 을 올린다. AI 호출을 기록할 때(④) 어느 틀로 부탁했는지 함께 적는다.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ai_core.provider import ChatMessage, Role
 from reference_core import prompt as reference_prompt
@@ -260,7 +260,10 @@ from app.rounds.time_words import duration_text, time_text
 #                 [상식] 줄이 있으면 실제 세계의 나라, 인물, 연도를 장면에 쓰지 않는다는 말이 더해진다
 #   narration-94: [참고 자료]의 머리말이 판정의 규칙만이 아니라 자료의 수치(거리, 시간, 무게, 값)도 쓰지 않게 한다
 #                 (평가에서 횃불의 "반경 20피트"가 서술에 그대로 나왔다)
-PROMPT_VERSION = 'narration-94'
+#   narration-95: 행동 없이 글만 낸 선언의 한 일의 줄에 (행동 없음: 글만)이 붙고, 그런 선언이 있으면
+#                 소지품과 돈은 결과의 줄에 적힌 거래만 바뀌었다는 다루는 법이 한 줄 붙는다
+#                 (F38, VM 에서 글만 "붕대를 산다"에 서술이 "거래를 마쳤다"고 썼다)
+PROMPT_VERSION = 'narration-95'
 
 # 지난 기록을 몇 라운드까지 넣는가. 기본 단계의 값이다. 입력 단계마다 이만큼 더한다(history_rounds)
 HISTORY_ROUNDS = 3
@@ -544,6 +547,15 @@ MONEY_NOTE = (
     '[소지금]과 사고판 값은 게임 엔진이 관리하는 사실이다. 값을 새로 정하거나, 돈을 주거나 받는 장면을 지어내지 마라. '
     '거래와 건넨 돈은 결과의 줄 그대로 쓴다.'
 )
+# 글만 낸 선언이 있는 라운드에만 붙는 다루는 법(F38). 선언의 글이 사고팔기나 건네기를 말해도 엔진은 하지 않았다.
+# THIS_ROUND_ONLY 의 "선언한 그 행동을 한다"에 끌려 서술이 거래를 지어냈다. 금지하는 말 대신 일어난 것을 적는다
+TEXT_ONLY_NOTE = (
+    "'행동 없음: 글만'이 붙은 선언은 캐릭터의 말과 몸짓이다. "
+    '소지품과 돈은 결과의 줄에 적힌 거래와 변화만 일어났다. '
+    '글에 적힌 사고팔기, 건네기, 줍기, 물건 쓰기가 결과의 줄에 없으면 그 일은 아직 이루어지지 않았다.'
+)
+# 글만 낸 선언의 꼬리표(F38). 서술자에게만 붙인다. 사람이 보는 결과의 줄(기록, 가짜 서술자)에는 붙이지 않는다
+TEXT_ONLY_TAG = '(행동 없음: 글만)'
 # 테이블의 퀘스트와 지금 상태. 엔진(드러내기, 성공, 실패)이 정한 사실이다(#367).
 # AI 는 퀘스트를 바꾸지 못한다.
 # 서술이 결말을 먼저 정하거나("왕녀를 구했다") 숨긴 퀘스트를 드러내면 장면과 장부가 어긋난다
@@ -1100,6 +1112,13 @@ def monster_lines(monsters: list[MonsterNote]) -> list[str]:
     return [MONSTER_TITLE, MONSTER_NOTE, *(monster_line(note) for note in monsters), '']
 
 
+def tagged_text_only(move: Move) -> Move:
+    """글만 낸 선언이면 서술자에게 보일 글 뒤에 꼬리표를 붙인다(F38). 아니면 그대로다."""
+    if not move.text_only or not move.content:
+        return move
+    return replace(move, content=f'{move.content} {TEXT_ONLY_TAG}')
+
+
 def round_text(request: NarrationRequest) -> str:
     """
     이번 라운드에 플레이어들이 한 일과 엔진이 정한 결과, 그리고 부탁. 사람의 말로 들어간다.
@@ -1110,6 +1129,7 @@ def round_text(request: NarrationRequest) -> str:
     상태는 이번 라운드의 결과 바로 앞이다. 엔진이 정한 사실이라 결과와 가까이 둔다.
     지목이 있으면 결과 뒤에 다루는 법을 한 줄 붙인다. 찾기로 길을 찾았으면 그것을 다루는 법도 한 줄 붙인다.
     소지품이 있으면 그것을 다루는 법도 한 줄 붙인다. 돈이 있는 판이면 돈을 다루는 법도 한 줄 붙인다.
+    글만 낸 선언이 있으면 결과의 줄에 없는 거래는 일어나지 않았다는 다루는 법도 한 줄 붙인다(F38).
     선언한 일을 하기 전에 쓰러지거나 죽은 인물이 있으면 그 일이 일어나지 않았다는 다루는 법도 한 줄 붙인다.
     쉬거나 되살아나기를 굴린 인물이 있으면 그것을 다루는 법도 한 줄 붙인다.
     부탁 앞에 "이번 라운드에 한 일만"과 기한이 다 됐거나 넘긴 퀘스트(deadline_reminders)와 문체를 다시 적는다.
@@ -1128,7 +1148,7 @@ def round_text(request: NarrationRequest) -> str:
     lines.extend(monster_lines(request.monsters))
     lines.extend(people_lines(request.people))
     lines.append(f'[{request.round_number} 라운드에 한 일과 결과]')
-    lines.extend(round_lines(request.moves, request.turns))
+    lines.extend(round_lines([tagged_text_only(move) for move in request.moves], request.turns))
     lines.append('')
     if any(move.naming is not None for move in request.moves):
         lines.append(NAMING_NOTE)
@@ -1138,6 +1158,8 @@ def round_text(request: NarrationRequest) -> str:
         lines.append(ITEMS_NOTE)
     if any(move.money is not None for move in request.moves):
         lines.append(MONEY_NOTE)
+    if any(move.text_only for move in request.moves):
+        lines.append(TEXT_ONLY_NOTE)
     if any(lost_before_acting(move) is not None for move in request.moves):
         lines.append(LOST_TURN_NOTE)
     if any(move.rest is not None or move.revival is not None for move in request.moves):

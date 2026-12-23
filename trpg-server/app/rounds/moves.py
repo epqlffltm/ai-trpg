@@ -22,7 +22,7 @@ from app.engine.ruleset import ResourceHolder, Ruleset
 from app.rounds import injuries as round_injuries
 from app.rounds import narration_request
 from app.rounds.cast import CastMember, condition_of
-from app.rounds.models import Round
+from app.rounds.models import Declaration, Round
 from app.rounds.monster_scene import SceneMonster
 from app.rounds.monster_scene import condition as monster_condition
 from app.rounds.move_lines import describe_resource
@@ -181,6 +181,7 @@ def build_moves(
             Move(
                 character_name=required(member.character_name, 'character_name'),
                 content=content,
+                text_only=is_text_only(declaration),
                 verdict=verdict,
                 downed=is_down(member),
                 death_save=narration_request.find_death_save(round_, member.user_id, resource_rules.roll.style.value),
@@ -224,6 +225,11 @@ def build_moves(
             )
         )
     return moves
+
+
+def is_text_only(declaration: Declaration | None) -> bool:
+    """행동을 붙이지 않고 글만 낸 선언인가(F38). 선언을 내지 않았으면 아니다(describe_idle 이 따로 적는다)."""
+    return declaration is not None and bool(declaration.content) and declaration.action is None
 
 
 @dataclass(frozen=True)

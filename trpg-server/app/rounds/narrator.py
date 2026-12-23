@@ -857,6 +857,9 @@ class Move:
     wander: WanderNote | None = None
     # 이 라운드가 닫힐 때 이 캐릭터가 서 있는 곳에 사냥하거나 배회해 들어온 몬스터들(#254). 들어온 차례다
     roamed: list[RoamNote] = field(default_factory=list)
+    # 선언에 행동을 붙이지 않고 글만 냈는가(F38). 글의 사고팔기나 건네기는 엔진이 하지 않았다.
+    # 한 일의 줄에 "(행동 없음: 글만)"을 붙이고 다루는 법을 한 줄 더한다. 이 칸이 생기기 전에 굳힌 것은 False 다
+    text_only: bool = False
 
 
 @dataclass(frozen=True)
