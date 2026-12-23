@@ -128,6 +128,8 @@ PROVIDER_UNAVAILABLE = 'provider_unavailable'
 CANCELLED = 'cancelled'
 SERVER_ERROR = 'server_error'
 EMPTY = 'empty'
+# 본문 없이 즉흥 물건의 제안만 온 답(F42). 서버가 한 줄 서술을 붙여 제안을 살리고, 값은 받지 않는다(found_only_result)
+FOUND_ONLY = 'found_only'
 # 사람이 멈춘 생성의 까닭
 STOPPED = 'stopped'
 
@@ -475,8 +477,16 @@ def result_of(
     usage = {'input_tokens': completion.input_tokens, 'output_tokens': completion.output_tokens, 'cost_usd': cost}
     segments = known_images(segments, images or {})
     if not segments:
+        # 본문이 없어도 즉흥 물건의 제안은 읽어 둔다. 살릴지는 found_only_result 가 본다
+        found = parse_changes(completion.text).found
         return TurnResult(
-            segments=(), outcome=Outcome.FAILED, error_code=EMPTY, dropped=dropped, empty_text=completion.text, **usage
+            segments=(),
+            outcome=Outcome.FAILED,
+            error_code=EMPTY,
+            found=found,
+            dropped=dropped,
+            empty_text=completion.text,
+            **usage,
         )
     if completion.truncated:
         return TurnResult(segments=segments, outcome=Outcome.PARTIAL, dropped=dropped, **usage)
@@ -484,6 +494,32 @@ def result_of(
     found = parse_changes(completion.text).found
     return TurnResult(
         segments=segments, outcome=Outcome.COMPLETE, suggestions=suggestions, found=found, dropped=dropped, **usage
+    )
+
+
+def found_only_line(name: str) -> str:
+    """본문 없이 즉흥 물건만 온 답에 서버가 붙이는 한 줄 서술. 조사를 가리지 않게 '하나를'로 받는다."""
+    return f'당신은 {name} 하나를 집어 든다.'
+
+
+def found_only_result(start: TurnStart, result: TurnResult) -> TurnResult:
+    """
+    본문 없이 즉흥 물건의 제안만 온 빈 답이면, 서버의 한 줄 서술을 붙여 제안을 살린다(F42).
+
+    제안은 답 메시지에 붙으므로(offer_of) 메시지가 있어야 [넣기]/[두기]를 띄울 수 있다. 받을 수 있는 제안일 때만 살린다.
+    모델이 서술을 하지 못했으므로 값은 받지 않는다(finished_values 의 FOUND_ONLY). 사람은 다시 생성할 수 있다.
+    그 밖의 답은 그대로다.
+    """
+    if result.error_code != EMPTY or result.found is None:
+        return result
+    offer = offer_of(start, result)
+    if offer is None:
+        return result
+    return replace(
+        result,
+        segments=(Segment(speaker=None, text=found_only_line(offer['name'])),),
+        outcome=Outcome.COMPLETE,
+        error_code=FOUND_ONLY,
     )
 
 
@@ -546,9 +582,10 @@ def extension_of(start: TurnStart, result: TurnResult) -> SavedMessage | None:
 
 
 def finished_values(result: TurnResult, answer_id: uuid.UUID | None, now: datetime) -> dict[str, object]:
-    """기록에 적을 결과. 답이 있으면 확정할 것, 없으면 돌려줄 것이다."""
+    """기록에 적을 결과. 답이 있으면 확정할 것, 없거나 서버가 서술을 붙인 답(FOUND_ONLY)이면 돌려줄 것이다."""
+    capture = answer_id is not None and result.error_code != FOUND_ONLY
     return {
-        'billing_status': BillingStatus.CAPTURE_DUE if answer_id is not None else BillingStatus.RELEASE_DUE,
+        'billing_status': BillingStatus.CAPTURE_DUE if capture else BillingStatus.RELEASE_DUE,
         'message_id': answer_id,
         'outcome': result.outcome,
         'error_code': result.error_code,
@@ -1129,6 +1166,7 @@ def log_empty(start: TurnStart, result: TurnResult, limit: int) -> None:
 
     사람의 이야기가 담긴 글이라 staging 에서만 켠다(STORY_EMPTY_LOG_CHARS). 운영에서는 끈 채로 둔다.
     빈 답의 원인(본문 없이 표식만 썼는지, 장면 밖의 인물로만 썼는지)을 가리려는 것이다.
+    즉흥 물건만 온 답을 살리기(found_only_result) 전에 남긴다.
     """
     if limit <= 0 or result.error_code != EMPTY or result.empty_text is None:
         return
@@ -1304,6 +1342,7 @@ async def run_generation(
     collector = collector_for(start, relay)
     result = await stoppable_call(session_factory, route, start, params, collector, clock, stop)
     log_empty(start, result, empty_log_chars)
+    result = found_only_result(start, result)
     try:
         answer = await save_result(session_factory, start, result, clock())
     except Exception:

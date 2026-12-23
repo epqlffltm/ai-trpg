@@ -37,6 +37,23 @@ def test_a_found_item_is_read_with_its_note(line: str, expected: Found):
     assert parse_changes(f'<changes>\n{line}\n').found == expected
 
 
+@pytest.mark.parametrize(
+    ('line', 'expected'),
+    [
+        ('조약돌 | 바닥 틈새', Found('조약돌', '바닥 틈새')),
+        ('- 낡은 회중시계 |', Found('낡은 회중시계', '')),
+    ],
+)
+def test_a_found_line_without_the_keyword_is_still_read(line: str, expected: Found):
+    # 작은 모델은 found 를 빼먹는다(F41, VM 의 실제 답 "<changes>\n조약돌 | 바닥 틈새"). | 가 있으면 즉흥 물건이다
+    assert parse_changes(f'<changes>\n{line}\n').found == expected
+
+
+def test_other_kinds_are_not_read_as_a_bare_found_line():
+    # 다른 종류의 줄은 | 가 있어도 즉흥 물건이 아니다. 이름이 빈 줄도 버린다
+    assert parse_changes('<changes>\ngive rose | 선물\n | 어디서\n') == Proposed()
+
+
 def test_a_found_line_without_a_name_is_dropped():
     assert parse_changes('<changes>\nfound\nfound | 어디서\n') == Proposed()
 

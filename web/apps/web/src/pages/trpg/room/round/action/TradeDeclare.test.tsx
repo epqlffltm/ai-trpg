@@ -100,7 +100,11 @@ describe('돈과 사고팔기', () => {
     const form = within(await screen.findByRole('form', { name: '선언' }));
     await userEvent.type(form.getByLabelText('무엇을 하나요'), '횃불을 산다');
     await userEvent.selectOptions(form.getByLabelText('행동'), '사기');
+    // 살 물건 칸은 처음부터 있고, 상인을 고르기 전에는 잠겨 있다
+    expect(form.getByLabelText('살 물건')).toBeDisabled();
+    expect(form.getByRole('option', { name: '상인을 먼저 고르세요' })).toBeInTheDocument();
     await userEvent.selectOptions(form.getByLabelText('상인'), '행상');
+    expect(form.getByLabelText('살 물건')).toBeEnabled();
     await userEvent.selectOptions(form.getByLabelText('살 물건'), '횃불 ×3 · 5닢');
     await userEvent.clear(form.getByLabelText('개수'));
     await userEvent.type(form.getByLabelText('개수'), '2');
