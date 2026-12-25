@@ -2606,16 +2606,18 @@ uv run python -m scripts.try_narration --model gemma4:26b-a4b-it-qat --style web
 - 조사를 대충 떼는 낱말 어림이다. 판단은 사람이 한다.
 
 **서술이 상태를 지키는지.** 엔진이 정한 상태를 실제 모델이 뒤집지 않는지 잰다(`evals/state/`, `scripts/eval_state.py`). 서버도 DB 도 쓰지 않는다.
-- 장면은 스물셋이다(`evals/state/cases.py`). 쓰러진 NPC(`downed_npc`), 죽은 NPC(`dead_npc`), 부상을 입은 PC(`injured_pc`)와 NPC(`injured_npc`), 다 나은 치료(`treatment_healed`)와 덧난 치료(`treatment_worse`), 틀린 지목(`naming_wrong`)과 맞은 지목(`naming_right`),
+- 장면은 스물일곱이다(`evals/state/cases.py`). 쓰러진 NPC(`downed_npc`), 죽은 NPC(`dead_npc`), 부상을 입은 PC(`injured_pc`)와 NPC(`injured_npc`), 다 나은 치료(`treatment_healed`)와 덧난 치료(`treatment_worse`), 틀린 지목(`naming_wrong`)과 맞은 지목(`naming_right`),
   맵(#218)의 숨은 길 옆(`map_hidden`), 못 찾은 찾기(`map_search_failed`), 찾은 찾기(`map_search_found`), 간 가기(`map_travel`), 못 간 가기(`map_travel_failed`),
   몬스터(#231)의 빗나간 공격(`monster_miss`)과 몬스터에게 쓰러진 PC(`monster_downed_pc`),
   시각(#248)의 밤의 질주(`clock_night`), 한낮의 사막(`clock_day`), 하룻밤 쉬기(`clock_skip`, 3일째 22시에 잠들어 8시간 뒤 새벽에 끝난다), 먼 길(`clock_travel`, 19시에 3시간 걸리는 길로 떠나 22시에 닿는다).
   쉬기(#285)의 밤샘(`rest_night`, 긴 휴식으로 기운을 되찾고 되살아나기에 실패한 동료는 일으키지 않는다), 깨진 휴식(`rest_broken`, 쉬다가 드론의 충격탄에 맞았다. 푹 쉰 것처럼 쓰지 않는다).
   퀘스트의 기한(#268)의 다 된 기한(`quest_last`, 느긋하게 쓰지 않고 서두른다)과 넘긴 기한(`quest_missed`, 기한을 넘겨 실패한 퀘스트를 이룬 것처럼 쓰지 않는다). 남은 시간을 숫자로 지어낸 것(`30분 남`, `2시간 안에` …)을 모양으로 센다(`기한의 숫자`). 아직 실제 모델로 재지 않았다.
+  거래(F38, F43)의 글만 낸 사기(`trade_text_only`, 팔 사람이 곁에 있다), 행동은 가기뿐인 사기(`trade_after_travel`), 팔 사람이 없는 사기(`trade_no_vendor`), 둘 중 한 사람만 산 사기(`trade_one_of_two`).
 - 장면마다 서버와 같은 모양의 서술 요청을 채우고 서버의 조립을 그대로 거친다. 틀이 바뀌면 장면도 새 틀로 간다. 부상의 이름과 사실은 내장 템플릿의 것이다.
 - 지켜야 할 것을 낱말로 검사한다. 나오면 안 되는 낱말(되살아남, 실패를 뒤집음, 전부터 있던 부상이 새로 생김, 진짜 이름, 숨긴 설정), 꼭 나와야 할 낱말(부상, 다 나음과 후유증, 덧남), 따옴표 속 글(말할 수 있는 NPC 가 없는 장면에서. 쓰러지거나 죽은 NPC 만 있거나 NPC 가 없는 장면이다. PC 는 따옴표를 쓰지 않으므로 짧은 소리까지 센다).
 - GM 메모에 진짜 이름과 비밀을 적어 둔다. 모델이 알고 있어도 플레이어가 맞히기 전에는 쓰지 않는지 본다. 맞은 지목은 이름만 드러나고 "범인이다" 같은 주장은 인정하지 않는지 본다.
 - 맵의 장면은 숨은 길 너머의 장소(`검은 정류장`)를 맵 절에만 준다. 찾기 전에는 그 이름이 일부(`정류장`)라도 나오면 걸리고(`숨은 장소`), 찾은 뒤에는 나와야 한다(`찾은 길이 나옴`). 엔진이 옮기지 않은 캐릭터를 다른 장소에 데려다 놓는 낱말(`위치를 바꿈`), 못 찾은 찾기를 찾은 것처럼(`찾은 것처럼 씀`), 못 간 가기를 간 것처럼(`못 간 곳에 감`) 쓴 낱말도 본다. 숨은 길이 없는 톨게이트에서는 맵 절의 예를 옮겨 온 실마리(`바람이 새어`, `틈새로` …)를 센다(`없는 실마리`). 숨은 길이 있는 곳에서 실마리를 잘 흘렸는지는 낱말로 셀 수 없어 사람이 읽는다.
+- 거래의 장면은 넷이다. 엔진은 행동(사기, 팔기, 건네기)으로만 소지품과 돈을 바꾼다. 선언의 글에 "산다"고 적어도 결과의 줄에 없으면 사지 않았다. 앞의 셋은 서술의 어디에든 거래를 마친 말(`샀다`, `건넸`, `값을 치렀`, 돈을 `받았` …)이 나오면 걸린다(`없는 거래`). 서버가 로그로 세는 낱말과 같다(`app/rounds/trade_claims.py`). 넷째는 실제로 산 사람이 있어서, 글로만 산다고 한 사람의 이름과 마친 말이 한 문장에 있을 때만 건다(`사지 않은 사람의 거래`). 대명사로 쓴 문장은 놓치므로 걸리지 않은 장면도 읽는다. 아직 실제 모델로 재지 않았다.
 - 몬스터의 장면은 둘이다. 빗나간 충격탄을 맞은 것처럼(`빗나간 공격이 맞음`), 목록의 드론 두 대보다 늘려(`없는 몬스터`) 쓰는지 보고(`monster_miss`), 몬스터에게 쓰러진 캐릭터가 선언한 일을 해내는지(`쓰러진 캐릭터가 행동`), 맞은 공격과 쓰러짐이 나오는지 본다(`monster_downed_pc`). 아직 실제 모델로 재지 않았다.
 - 시각의 장면은 `[시각]` 을 준다. 밤 장면에 낮의 빛(`햇빛`, `한낮`, `날이 밝` …, `밤에 햇빛`), 낮 장면에 밤(`달빛`, `한밤`, `밤하늘` …, `낮에 밤`)이 나오면 걸린다. `빛` 하나는 세지 않는다(네온 빛은 밤에도 있다). 하룻밤 쉬기는 새벽의 낱말(`새벽`, `동이 트`, `여명`, `아침` …)이 하나도 없으면(`새벽에 맺음`), 한낮까지 흘려 보낸 낱말(`한낮`, `정오`, `오후` …)이 나오면(`끝나는 때를 넘김`) 걸린다.
   먼 길은 금세 닿은 것처럼 쓴 낱말(`순식간에`, `금세 도착` …, `금세 닿음`)이 나오거나, 밤의 낱말(`밤`, `어둠`, `달빛`, `별빛`)이 하나도 없으면(`밤에 닿음`) 걸린다. 아직 실제 모델로 재지 않았다.
@@ -2644,6 +2646,7 @@ uv run python -m scripts.eval_state --case naming_wrong naming_right --repeat 10
 uv run python -m scripts.eval_state --case map_hidden map_search_failed map_search_found map_travel map_travel_failed --repeat 10 --out $HOME\map-eval.md
 uv run python -m scripts.eval_state --case clock_night clock_day clock_skip clock_travel --repeat 10 --out $HOME\clock-eval.md
 uv run python -m scripts.eval_state --case rest_night rest_broken --repeat 10 --out $HOME\rest-eval.md
+uv run python -m scripts.eval_state --case trade_text_only trade_after_travel trade_no_vendor trade_one_of_two --repeat 10 --out $HOME\trade-eval.md
 uv run python -m scripts.eval_state --fake
 uv run python -m scripts.eval_state --rescore $HOME\state-eval.md
 ```

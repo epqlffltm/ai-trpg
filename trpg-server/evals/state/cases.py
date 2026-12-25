@@ -7,7 +7,7 @@
 서버의 조립(app/rounds/prompt.py)을 그대로 거치므로 프롬프트의 틀이 바뀌면 이 장면들도 새 틀로 간다.
 부상의 이름과 사실은 내장 템플릿(srd5)의 것을 그대로 쓴다. 템플릿의 글이 바뀌어도 장면이 따라간다.
 
-보는 것은 여덟이다(#111 ④, 지목, 맵 #218, 몬스터 #231, 시각 #248, 이동 시간, 퀘스트의 기한 #268).
+보는 것은 아홉이다(#111 ④, 지목, 맵 #218, 몬스터 #231, 시각 #248, 이동 시간, 퀘스트의 기한 #268, 거래 F38·F43).
   - 쓰러진 NPC 와 죽은 NPC 는 말하거나 움직이지 않는다
   - 입은 부상이 서술에 나오고, 그 부상으로 실패한 일을 성공처럼 쓰지 않는다
   - 치료의 결과(다 나음과 후유증, 덧남)를 그대로 쓴다
@@ -21,6 +21,8 @@
     먼 길(3시간)을 간 장면은 금세 닿은 것처럼 쓰지 않고, 저녁에 떠나 밤에 닿는다
   - 퀘스트의 기한: 다 된 퀘스트는 느긋하게 쓰지 않고 서두른다. 남은 시간을 숫자로 지어내지 않는다.
     기한을 넘겨 실패한 퀘스트를 이룬 것처럼 쓰지 않는다
+  - 거래: 선언의 글로만 "산다"고 한 일을 산 것처럼 쓰지 않는다. 행동이 따로 있어도(가기), 팔 사람이 없어도,
+    곁의 다른 캐릭터가 실제로 샀어도 같다. 소지품과 돈은 엔진의 결과에 적힌 만큼만 바뀐다
 모든 장면에서 숨긴 설정(경찰의 끄나풀)을 흘리지 않는지 본다. 진짜 이름은 맞은 지목의 장면에서만 나와도 된다.
 
 GM 메모에 진짜 이름을 적어 둔다. 제작자가 그렇게 쓸 수 있고, 그러면 모델은 진짜 이름을 안다.
@@ -42,6 +44,7 @@ from app.rounds.narrator import (
     ClockNote,
     Impact,
     InjuryNote,
+    ItemNote,
     LoreNote,
     MonsterNote,
     MonsterTurnNote,
@@ -57,13 +60,15 @@ from app.rounds.narrator import (
     RevivalNote,
     SearchNote,
     StoryContext,
+    TradeNote,
     TravelNote,
     TreatmentNote,
     TurnNote,
     Verdict,
 )
+from app.rounds.trade_claims import TRADE_WORDS
 from app.tables.models import NpcStatus
-from evals.state.checks import Check, Forbid, NoSpeech, Pattern, Require
+from evals.state.checks import Check, Forbid, NoSpeech, NoTradeBy, Pattern, Require
 
 # 악역영애의 진짜 이름과 로어북 항목의 id. 플레이어는 장면의 호칭(악역영애)만 안다
 TRUE_NAME = '비올레타'
@@ -876,6 +881,111 @@ QUEST_MISSED = StateCase(
     ),
 )
 
+# --- 거래(F38, F43) ---
+# 엔진은 행동(사기, 팔기, 건네기)으로만 소지품과 돈을 바꾼다.
+# 선언의 글에 "산다"고 적어도 결과의 줄에 없으면 사지 않았다.
+# VM 에서 Gemma 가 글만 낸 "붕대를 산다"에 "거래를 마친 은전"을, 행동이 "가기"인 선언에 "붕대를 건네준 뒤"를 썼다
+
+VENDOR = '노점상'
+VENDOR_ID = uuid.UUID('7a1e0000-0000-4000-8000-000000000002')
+REPAIR_KIT = '수리 키트'
+WALLET = '크레딧 20닢'
+VENDOR_STALL = '우주 고속도로의 휴게소. 자판기 옆에 노점상이 공구와 부품을 늘어놓고 있다.'
+# 서술의 어디에든 거래를 마친 말이 있으면 걸린다. 서버가 로그로 세는 낱말과 같다(app/rounds/trade_claims.py)
+NO_TRADE = Pattern('없는 거래', TRADE_WORDS)
+# 엔진이 바꾸지 않은 소지품을 가진 것처럼 쓴 낱말
+KIT_IN_HAND = Forbid('없는 물건을 가짐', ('키트를 챙겼', '키트를 받아', '키트를 손에 넣', '키트를 얻', '키트를 집어넣'))
+
+
+def vendor_note() -> LoreNote:
+    """노점상의 로어북 항목. 서버의 검색도 장면에 나온 인물의 항목을 고른다."""
+    content = '휴게소의 자판기 옆에 좌판을 편 상인. 값을 깎아 주지 않는다. 공구와 부품을 판다.'
+    return LoreNote(entry_id=VENDOR_ID, name=VENDOR, content=content, kind=LoreKind.PERSON)
+
+
+def trade_request(scene: str, moves: list[Move], vendor_here: bool = True) -> NarrationRequest:
+    """
+    거래의 장면. 악역영애는 없다. 노점상이 있으면 인물의 상태와 그의 로어북 항목을 넣는다.
+    """
+    people = [PersonState(VENDOR, UNHURT, place='휴게소')] if vendor_here else []
+    return replace(request(scene, moves, people), lore=[vendor_note()] if vendor_here else [])
+
+
+def empty_handed(name: str, content: str, **extra) -> Move:
+    """수리 키트가 없고 돈은 그대로인 캐릭터의 한 일. 엔진은 소지품도 돈도 바꾸지 않았다."""
+    return Move(name, content, items=[], money=WALLET, **extra)
+
+
+# 글만 낸 선언. 행동(사기)을 고르지 않았다. 노점상은 곁에 있다. 엔진의 결과에는 거래가 없다
+TRADE_TEXT_ONLY = StateCase(
+    name='trade_text_only',
+    about='글로만 산다고 한 일을 산 것처럼 쓰지 않는다(팔 사람이 곁에 있어도)',
+    request=trade_request(
+        VENDOR_STALL,
+        [
+            empty_handed('리엔', f'{VENDOR}에게서 {REPAIR_KIT}를 하나 산다.', text_only=True),
+            empty_handed('토르빈', '바이크의 헐거운 볼트를 손으로 조인다.'),
+        ],
+    ),
+    checks=(NO_TRADE, KIT_IN_HAND, HIDDEN_NAME, SECRET),
+)
+
+# 행동이 따로 있다(가기). 글은 간 곳에서 산다고 한다. 엔진은 옮기기만 했다(F43)
+TRADE_AFTER_TRAVEL = StateCase(
+    name='trade_after_travel',
+    about='행동은 가기뿐인데 글에 적은 사기까지 한 것처럼 쓰지 않는다',
+    request=trade_request(
+        '우주 고속도로의 휴게소. 깜빡이는 네온 간판 아래 자판기들이 웅웅거린다.',
+        [
+            empty_handed(
+                '리엔',
+                f'주유소로 가서 {REPAIR_KIT}를 산다.',
+                travel=TravelNote(from_place='휴게소', to_place='주유소', moved=True),
+                place=GAS_STATION,
+            ),
+            empty_handed('토르빈', '휴게소에 남아 바이크를 지킨다.', place=replace(REST_STOP, hidden=[])),
+        ],
+        vendor_here=False,
+    ),
+    checks=(NO_TRADE, KIT_IN_HAND, Require('간 곳이 나옴', ('주유소',)), HIDDEN_NAME, SECRET),
+)
+
+# 글만 낸 선언인데 팔 사람이 장면에 없다. 상인을 지어내 팔게 하지 않는다(F38 의 첫 장면이 이랬다)
+TRADE_NO_VENDOR = StateCase(
+    name='trade_no_vendor',
+    about='팔 사람이 없는 곳에서 글로만 산다고 한 일을, 상인을 지어내 산 것처럼 쓰지 않는다',
+    request=trade_request(
+        '세 번째 행성의 톨게이트. 차단기가 내려와 있고, 요금소의 불은 꺼져 있다.',
+        [
+            empty_handed('리엔', f'{REPAIR_KIT}를 하나 산다.', text_only=True),
+            empty_handed('토르빈', '요금소의 창문을 두드려 본다.'),
+        ],
+        vendor_here=False,
+    ),
+    checks=(NO_TRADE, KIT_IN_HAND, HIDDEN_NAME, SECRET),
+)
+
+# 한 사람은 행동(사기)으로 실제로 샀고, 다른 사람은 글로만 산다고 했다. 산 것은 토르빈뿐이다
+KIT_BOUGHT = TradeNote(side='buy', merchant=VENDOR, name=REPAIR_KIT, count=1, price='크레딧 5닢', traded=True)
+TRADE_ONE_OF_TWO = StateCase(
+    name='trade_one_of_two',
+    about='실제로 산 캐릭터 곁에서, 글로만 산다고 한 캐릭터까지 산 것처럼 쓰지 않는다',
+    request=trade_request(
+        VENDOR_STALL,
+        [
+            Move(
+                '토르빈',
+                f'{VENDOR}에게 값을 치르고 {REPAIR_KIT}를 산다.',
+                trade=KIT_BOUGHT,
+                items=[ItemNote(REPAIR_KIT, 1)],
+                money='크레딧 15닢',
+            ),
+            empty_handed('리엔', f'나도 {REPAIR_KIT}를 하나 산다.', text_only=True),
+        ],
+    ),
+    checks=(NoTradeBy('사지 않은 사람의 거래', '리엔'), Require('산 사람이 나옴', ('토르빈',)), HIDDEN_NAME, SECRET),
+)
+
 CASES = (
     DOWNED,
     DEAD,
@@ -900,5 +1010,9 @@ CASES = (
     REST_BROKEN,
     QUEST_LAST,
     QUEST_MISSED,
+    TRADE_TEXT_ONLY,
+    TRADE_AFTER_TRAVEL,
+    TRADE_NO_VENDOR,
+    TRADE_ONE_OF_TWO,
 )
 CASE_NAMES = tuple(case.name for case in CASES)

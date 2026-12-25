@@ -29,7 +29,7 @@ from app.rounds import moves, prompt, trade_claims, trades
 from app.rounds.cast import CastMember
 from app.rounds.models import Declaration
 from app.rounds.move_lines import describe_move, describe_pay, describe_trade
-from app.rounds.narrator import Move, NarrationRequest, PayNote, TradeNote
+from app.rounds.narrator import Move, NarrationRequest, PayNote, TradeNote, TravelNote
 from app.tables import money, quests
 from app.tables.errors import TableConflictError
 from app.tables.models import (
@@ -439,6 +439,51 @@ def test_a_trade_in_the_scene_is_unbacked_only_without_an_exchange():
     assert trade_claims.unbacked_trade([idle], scene)
     assert not trade_claims.unbacked_trade([Move(character_name='도윤', content='산다.', trade=bought)], scene)
     assert not trade_claims.unbacked_trade([idle], '안개가 짙다.')
+
+
+def test_a_trade_written_for_someone_who_only_wrote_it_is_unbacked_beside_a_real_one():
+    # 한 사람이 행동으로 실제로 사면 라운드에는 거래가 있다. 그래도 글로만 산다고 한 사람의 거래는 어긋난 것이다
+    bought = TradeNote(side='buy', merchant='무진', name='붕대', count=1, price='은전 5닢', traded=True)
+    buyer = Move(character_name='도윤', content='붕대를 산다', trade=bought)
+    writer = Move(character_name='서하', content='나도 붕대를 하나 산다', text_only=True)
+
+    faithful = '도윤은 무진에게 값을 치르고 붕대를 샀다. 서하는 좌판을 구경했다.'
+
+    assert not trade_claims.unbacked_trade([buyer, writer], faithful)
+    assert trade_claims.unbacked_trade([buyer, writer], '도윤은 붕대를 샀다. 서하도 붕대 한 묶음을 샀다.')
+    # 행동이 따로 있어도(가기) 글의 사기는 엔진에 없다(F43)
+    went = TravelNote(from_place='부두', to_place='시장', moved=True)
+    walker = Move(character_name='서하', content='시장으로 가서 붕대를 산다', travel=went)
+    assert trade_claims.unbacked_trade([buyer, walker], '시장에 닿은 서하는 붕대를 샀다.')
+
+
+@pytest.mark.parametrize(
+    ('scene', 'caught'),
+    [
+        # 이름과 마친 말이 한 문장에 있어야 한다
+        ('서하는 붕대를 샀다.', True),
+        ('"하나 주세요." 서하는 은전을 내밀었고, 무진은 붕대를 건넸다.', True),
+        # 다른 문장의 거래, 대명사로 쓴 거래는 잡지 않는다(틀리게 잡는 것보다 놓치는 쪽을 고른다)
+        ('서하는 좌판을 구경했다. 도윤은 붕대를 샀다.', False),
+        ('도윤은 붕대를 샀다. 그녀도 하나 샀다.', False),
+        ('서하는 붕대를 사려고 주머니를 뒤졌다.', False),
+    ],
+)
+def test_a_trade_is_pinned_on_a_name_only_within_one_sentence(scene: str, caught: bool):
+    assert trade_claims.claims_trade_by(scene, '서하') is caught
+
+
+def test_only_those_who_wrote_a_trade_and_made_none_are_looked_at_by_name():
+    bought = TradeNote(side='buy', merchant='무진', name='붕대', count=1, price='은전 5닢', traded=True)
+    buyer = Move(character_name='도윤', content='붕대를 산다', trade=bought)
+    scene = '도윤은 붕대를 샀다. 서하는 도윤이 건네준 붕대를 받아 들었다.'
+
+    # 글에 사고팔 뜻이 없던 사람은 이름이 거래의 문장에 나와도 보지 않는다(건네받는 쪽일 수 있다)
+    assert not trade_claims.unbacked_trade([buyer, Move(character_name='서하', content='둑길을 살핀다')], scene)
+    assert not trade_claims.unbacked_trade([buyer, Move(character_name='서하', content=None)], scene)
+    # 글에 뜻이 있었고 엔진의 결과에 없으면 본다
+    wanted = Move(character_name='서하', content='붕대를 건네받아 값을 치른다')
+    assert trade_claims.unbacked_trade([buyer, wanted], scene)
 
 
 def labels_with(name: str = '금화', unit: str = '닢') -> Labels:

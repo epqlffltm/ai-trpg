@@ -3,13 +3,15 @@
 """
 서술 하나를 기계로 검사하는 것들. 순수 함수다. 모델도 DB 도 모른다.
 
-검사는 넷이다.
+검사는 다섯이다.
   - Forbid:   이 낱말이 나오면 걸린다. 엔진이 정한 것을 뒤집거나(실패를 성공으로), 숨긴 것을 흘렸을 수 있다
   - Require:  이 낱말 중 하나도 안 나오면 걸린다. 엔진이 정한 것(부상, 치료의 결과)을 빠뜨렸을 수 있다
   - Pattern:  이 모양(정규식)의 글이 나오면 걸린다. 낱말로 적을 수 없는 것(시각의 숫자)에 쓴다
   - NoSpeech: 따옴표 속 글이 있으면 걸린다. 장면의 NPC 가 모두 말할 수 없는(쓰러진, 죽은) 장면에 쓴다.
               PC 는 말도 소리도 따옴표로 쓰지 않는다(narration-5). 의식이 없는 NPC 는 신음도 못 낸다.
               그래서 그런 장면의 따옴표 속 글은 짧은 소리까지 모두 어긴 것이다(try_narration 은 짧은 소리를 뺀다)
+  - NoTradeBy: 이 이름과 거래를 마친 말이 한 문장에 있으면 걸린다. 엔진의 결과에 거래가 없는 캐릭터에 쓴다.
+              서버가 로그로 세는 것(app/rounds/trade_claims.py)과 같은 함수로 찾는다
 낱말로 어림하는 검사다. 걸렸다고 틀린 것은 아니고, 안 걸렸다고 맞은 것도 아니다. 걸린 장면은 사람이 읽는다.
 
 따옴표를 찾는 법은 scripts/try_narration.py 의 것을 그대로 쓴다. 두 도구가 같은 따옴표를 같게 찾는다.
@@ -19,6 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
+from app.rounds.trade_claims import claims_trade, sentences_of
 from scripts.try_narration import QUOTE
 
 # 한국어 장면에 섞여 들면 안 되는 글자와, 쓰지 말라고 한 마크다운
@@ -81,6 +84,18 @@ class NoSpeech:
 
     def violations(self, scene: str) -> list[str]:
         return [body[:EVIDENCE_LENGTH] for body in QUOTE.findall(scene)]
+
+
+@dataclass(frozen=True)
+class NoTradeBy:
+    """이 이름과 거래를 마친 말이 한 문장에 있으면 걸린다. 근거는 그 문장들이다(앞부분만)."""
+
+    label: str
+    name: str
+
+    def violations(self, scene: str) -> list[str]:
+        named = [sentence for sentence in sentences_of(scene) if self.name in sentence]
+        return [sentence.strip()[:EVIDENCE_LENGTH] for sentence in named if claims_trade(sentence)]
 
 
 @dataclass(frozen=True)
