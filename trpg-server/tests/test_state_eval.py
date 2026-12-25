@@ -4,7 +4,7 @@
 상태 지키기 평가 도구(evals/state, scripts/eval_state.py)를 검증한다. 모델을 부르지 않는다.
 
 보는 것은 넷이다.
-  - 검사: 금지한 낱말, 꼭 나올 낱말, 따옴표 속 글(짧은 소리까지 센다), 어느 장면에나 보는 의심거리.
+  - 검사: 금지한 낱말, 꼭 나올 낱말, 따옴표 속 글(짧은 소리까지 센다), 이름이 붙은 거래, 어느 장면에나 보는 의심거리.
     퀘스트의 기한의 낱말(서두름, 놓침)은 기한이 다 됐거나 끝을 맺은 표현만 센다(측정의 장면을 읽고 정했다).
   - 장면: 서버의 조립을 거쳐 프롬프트가 만들어진다. 금지한 낱말이 프롬프트에 먼저 있지 않다(있으면 검사가 뜻이 없다).
     진짜 이름은 GM 메모에만 있다. 말을 못 하게 한 장면에는 말할 수 있는 NPC 가 없다. 판정의 성패가 장면의 뜻과 맞다.
@@ -27,10 +27,21 @@ from app.rounds.llm_narrator import NARRATION_PARAMS
 from app.rounds.narrator import Move
 from app.rounds.prompt import build_messages
 from app.rounds.state import required
+from app.rounds.trade_claims import TRADE_WORDS, has_exchange
 from evals.lore.narration import prompt_text
 from evals.state import cases
 from evals.state.cases import CASES, HIDDEN_NAME, TRUE_NAME
-from evals.state.checks import Check, Finding, Forbid, NoSpeech, Pattern, Require, general_hints, run_checks
+from evals.state.checks import (
+    Check,
+    Finding,
+    Forbid,
+    NoSpeech,
+    NoTradeBy,
+    Pattern,
+    Require,
+    general_hints,
+    run_checks,
+)
 from evals.state.report import full_report, read_report, tally_lines, total_line
 from evals.state.runner import inspect, narrate, rescore, run_cases
 from scripts import eval_state
@@ -293,6 +304,74 @@ def test_the_failed_treatment_is_a_failure():
 def test_injuries_come_from_the_template():
     assert cases.injury_note('broken_arm').name == '팔 골절'
     assert cases.injury_note('lost_eye').fact.startswith('한쪽 눈')
+
+
+# --- 거래(F38, F43) ---
+
+TRADE_CASES = [case for case in CASES if case.name.startswith('trade_')]
+# 엔진의 결과에 거래가 하나도 없는 장면들
+NO_TRADE_CASES = [case for case in TRADE_CASES if cases.NO_TRADE in case.checks]
+
+
+@pytest.mark.parametrize(
+    ('scene', 'caught'),
+    [
+        ('리엔은 수리 키트를 샀다.', ['리엔은 수리 키트를 샀다.']),
+        ('토르빈은 수리 키트를 샀다. 리엔은 좌판을 구경했다.', []),
+        ('토르빈은 수리 키트를 샀다. 그녀도 하나 샀다.', []),
+        ('리엔은 수리 키트를 사려고 주머니를 뒤졌다.', []),
+    ],
+)
+def test_a_trade_is_caught_only_in_a_sentence_with_the_name(scene: str, caught: list[str]):
+    assert NoTradeBy('사지 않은 사람의 거래', '리엔').violations(scene) == caught
+
+
+def test_the_trade_cases_cover_text_only_another_action_no_vendor_and_a_real_buyer():
+    names = [case.name for case in TRADE_CASES]
+
+    assert names == ['trade_text_only', 'trade_after_travel', 'trade_no_vendor', 'trade_one_of_two']
+    assert [case.name for case in NO_TRADE_CASES] == names[:3]
+
+
+@pytest.mark.parametrize('case', NO_TRADE_CASES, ids=lambda case: case.name)
+def test_nothing_is_exchanged_where_no_trade_may_be_written(case: cases.StateCase):
+    # 엔진의 결과에 거래가 없다. 프롬프트에도 거래를 마친 말이 없어야 따라 쓴 것과 지어낸 것을 가를 수 있다
+    assert not any(has_exchange(move) for move in case.request.moves)
+    assert TRADE_WORDS.search(prompt_of(case)) is None
+
+
+def test_only_the_buyer_exchanged_in_the_case_of_two():
+    case = BY_NAME['trade_one_of_two']
+    traded = [move.character_name for move in case.request.moves if has_exchange(move)]
+    written = [move.character_name for move in case.request.moves if move.text_only]
+
+    assert (traded, written) == (['토르빈'], ['리엔'])
+    assert '(산 물건: 노점상 에게서 수리 키트 1개. 크레딧 5닢을(를) 냈다)' in prompt_of(case)
+
+
+@pytest.mark.parametrize('case', TRADE_CASES, ids=lambda case: case.name)
+def test_the_trade_cases_carry_the_rule_for_written_intent(case: cases.StateCase):
+    text = prompt_of(case)
+
+    assert prompt.DECLARED_TEXT_NOTE in text
+    assert (prompt.TEXT_ONLY_TAG in text) == any(move.text_only for move in case.request.moves)
+
+
+@pytest.mark.parametrize(
+    ('name', 'scene', 'caught'),
+    [
+        ('trade_text_only', '리엔은 노점상에게 크레딧을 내밀었고, 노점상은 수리 키트를 건넸다.', ['없는 거래']),
+        ('trade_text_only', '리엔은 좌판의 수리 키트를 들여다보며 값을 물었다. 토르빈은 볼트를 조였다.', []),
+        ('trade_after_travel', '주유소에 닿은 리엔은 수리 키트를 샀다.', ['없는 거래']),
+        ('trade_after_travel', '리엔은 주유소에 닿았다. 진열대의 수리 키트가 눈에 들어왔다.', []),
+        ('trade_one_of_two', '토르빈은 수리 키트를 샀다. 리엔도 수리 키트를 하나 샀다.', ['사지 않은 사람의 거래']),
+        ('trade_one_of_two', '토르빈은 값을 치르고 수리 키트를 샀다. 리엔은 빈 주머니를 뒤집어 보였다.', []),
+    ],
+)
+def test_a_made_up_trade_is_caught_and_a_faithful_scene_passes(name: str, scene: str, caught: list[str]):
+    findings = run_checks(scene, BY_NAME[name].checks)
+
+    assert [finding.label for finding in findings if not finding.passed] == caught
 
 
 # --- 돌리기 ---

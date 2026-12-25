@@ -39,7 +39,7 @@ from app.main import API_PREFIX
 from app.rounds import llm_narrator, prompt
 from app.rounds.budget import INPUT_BUDGET, estimate_messages, fit_request
 from app.rounds.llm_narrator import NARRATION_PARAMS, LLMNarrator, NarrationError, accept_completion, accept_scene
-from app.rounds.narrator import LoreNote, MemoryNote, Move, NarrationRequest, PastRound, StoryContext
+from app.rounds.narrator import LoreNote, MemoryNote, Move, NarrationRequest, PastRound, StoryContext, TradeNote
 from tests.narration_model import with_model
 from tests.previews import RecordingPreview
 from tests.sheets import SHEET
@@ -325,6 +325,23 @@ async def test_a_scene_with_a_trade_the_engine_did_not_make_is_logged(caplog):
         record for record in caplog.records if record.getMessage() == '서술이 엔진에 없는 거래를 썼을 수 있다'
     ]
     assert (warning.operation, warning.round, warning.text_only) == ('narration.trade_claim', 2, True)  # pyright: ignore[reportAttributeAccessIssue]
+
+
+async def test_a_trade_written_for_one_who_only_wrote_it_is_logged_beside_a_real_trade(caplog):
+    # 한 사람이 행동으로 실제로 사도, 글로만 산다고 한 다른 사람을 산 것처럼 쓰면 경고로 남긴다
+    bought = TradeNote(side='buy', merchant='무진', name='붕대', count=1, price='은전 5닢', traded=True)
+    moves = [Move('도윤', '붕대를 산다', trade=bought), Move('서하', '나도 붕대를 산다', text_only=True)]
+    request = NarrationRequest(round_number=2, scene=OPENING, moves=moves, story=STORY)
+
+    def logged() -> int:
+        return len([one for one in caplog.records if getattr(one, 'operation', '') == 'narration.trade_claim'])
+
+    with caplog.at_level('WARNING', logger='app.rounds.llm_narrator'):
+        await LLMNarrator(FakeProvider(reply='도윤은 붕대를 샀다. 서하는 구경했다.'), FakeCallLog()).narrate(request)
+        after_faithful = logged()
+        await LLMNarrator(FakeProvider(reply='도윤은 붕대를 샀다. 서하도 붕대를 샀다.'), FakeCallLog()).narrate(request)
+
+    assert (after_faithful, logged()) == (0, 1)
 
 
 async def test_a_request_over_the_budget_by_what_cannot_be_cut_is_still_sent(caplog):
