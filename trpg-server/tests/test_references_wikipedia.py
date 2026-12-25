@@ -170,3 +170,36 @@ async def test_wikipedia_is_not_copied_into_a_lorebook(
     assert response.json()['keys'] == ['ko/캐럭']
     # 함께 고른 SRD 의 줄도 넣지 않는다
     assert await count(session, LoreEntry) == 0
+
+
+# --- 출처 목록(#1338) ---
+
+CREDITS_URL = f'{REFERENCES_URL}/credits'
+
+
+async def test_the_credits_are_open_without_a_login(client: AsyncClient):
+    # 서술에 섞인 글이 어디서 왔는지는 누구나 본다. 찾기는 로그인을 요구한다
+    assert (await client.get(CREDITS_URL)).status_code == status.HTTP_200_OK
+    assert (await client.get(REFERENCES_URL)).status_code == status.HTTP_401_UNAUTHORIZED
+
+
+async def test_the_credits_carry_every_source_with_its_attribution(client: AsyncClient):
+    sources = (await client.get(CREDITS_URL)).json()['sources']
+
+    assert [source['source'] for source in sources] == ['srd51', 'wikipedia']
+    assert [source['license'] for source in sources] == ['CC-BY-4.0', 'CC-BY-SA-4.0']
+    assert [source['attribution'] for source in sources] == [
+        attributions.ATTRIBUTIONS[ReferenceSource.SRD51],
+        attributions.ATTRIBUTIONS[ReferenceSource.WIKIPEDIA],
+    ]
+
+
+async def test_every_wikipedia_line_links_to_its_article(client: AsyncClient):
+    srd, wikipedia = (await client.get(CREDITS_URL)).json()['sources']
+
+    # SRD 는 문서 하나라 줄마다의 주소가 없다. 위키백과는 줄마다 원문과 받은 판이 있다
+    assert srd['pages'] == []
+    assert len(wikipedia['pages']) > 100
+    assert all(set(page) == {'name', 'lang', 'url', 'revision_id'} for page in wikipedia['pages'])
+    assert all(page['url'].startswith(f'https://{page["lang"]}.wikipedia.org/wiki/') for page in wikipedia['pages'])
+    assert [page['name'] for page in wikipedia['pages']] == sorted(page['name'] for page in wikipedia['pages'])

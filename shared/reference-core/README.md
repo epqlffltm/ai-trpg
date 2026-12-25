@@ -23,6 +23,7 @@ trpg-server 가 처음 만들었고(`app/references/`), chat 과 story 도 같�
 | `wiki_api` | MediaWiki API 의 물음과 답 읽기(넘겨주기, 없는 문서, 동음이의어). HTTP 는 모른다 |
 | `wiki_build` | 제목 목록으로 데이터 파일 쓰기. 한국어판 먼저, 없으면 영어판. 받는 것(`Fetch`)은 넘겨받는다(trpg-server 의 `scripts/build_wiki.py`) |
 | `attributions` | 자료마다의 출처 표시 |
+| `credits` | 화면에 보일 출처 목록(`packaged_credits`). 자료마다의 출처 표시와, 위키백과 줄마다의 원문(제목, 언어판, 주소, 받은 판). 데이터 파일에서 읽는다 |
 | `data` | 패키지에 실린 데이터 파일(`data/srd51.json`, `data/srd51.ko.json`, `data/wikipedia.json`)과 위키백과의 목록 둘, 넣기가 기본으로 넣는 것(`DATA_FILES`, 있는 파일만) |
 | `columns` | 표 둘의 칸과 제약(mixin `ReferenceEntryColumns`, `ReferenceEmbeddingColumns`). 서버의 ORM 클래스가 물려받는다 |
 | `tables` | 서버의 표 둘(ORM 클래스)을 묶어 넘기는 꾸러미(`ReferenceTables`) |

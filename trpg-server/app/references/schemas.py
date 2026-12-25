@@ -1,7 +1,7 @@
 # trpg-server/app/references/schemas.py
 
 """
-참고 자료 API(찾기, 복사)가 받는 입력과 내보내는 응답의 모양(#482 4단계).
+참고 자료 API(찾기, 복사, 출처 목록)가 받는 입력과 내보내는 응답의 모양(#482 4단계, #1338).
 """
 
 import uuid
@@ -52,6 +52,38 @@ class ReferencePage(BaseModel):
     items: list[ReferenceItem]
     total: int
     attributions: list[str]
+
+
+class CreditedPageItem(BaseModel):
+    """
+    원문 하나. 화면이 제목에 원문의 주소를 걸어 보인다.
+
+    lang 은 언어판(ko, en), revision_id 는 받은 판이다. 원문이 그 뒤에 바뀌었어도 무엇을 받았는지 알 수 있다.
+    """
+
+    name: str
+    lang: str
+    url: str
+    revision_id: int
+
+
+class SourceCreditItem(BaseModel):
+    """
+    자료 하나의 출처. attribution 은 출처 표시의 글이다(찾기의 attributions 와 같은 글).
+
+    pages 는 줄마다의 원문이다. 위키백과는 줄마다 문서가 다르다. SRD 는 문서 하나라 비어 있다.
+    """
+
+    source: str
+    license: str
+    attribution: str
+    pages: list[CreditedPageItem]
+
+
+class ReferenceCredits(BaseModel):
+    """참고 자료의 출처 목록. 자료마다 하나다. 이용 가이드의 출처 화면이 보인다."""
+
+    sources: list[SourceCreditItem]
 
 
 class ReferenceCopy(BaseModel):

@@ -103,6 +103,14 @@ export const GUIDE: GuideSection[] = [
         ],
       },
       {
+        question: '서술에 섞이는 참고 자료는 어디서 왔나요?',
+        answer: [
+          '참고 자료를 켠 판과 대화에는 미리 넣어 둔 바깥 자료에서 고른 글이 서술에 섞입니다. 게임 중에 웹을 찾지는 않습니다.',
+          'D&D SRD 5.1(Wizards of the Coast): CC BY 4.0. 위키백과(한국어판, 영어판) 문서의 도입부: CC BY-SA 4.0.',
+          '자료마다의 출처 표시와 위키백과 문서마다의 원문 링크는 이 화면 아래의 "참고 자료의 출처"에 있습니다.',
+        ],
+      },
+      {
         question: '어떤 공개 소프트웨어를 쓰나요?',
         answer: [
           'React, React DOM, React Router, TanStack Query, react-markdown, remark-gfm, 토스페이먼츠 SDK: MIT License.',

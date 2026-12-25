@@ -984,6 +984,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/game/references/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Reference Credits
+         * @description 참고 자료의 출처 목록. 로그인 없이 열린다. 자료마다 출처 표시의 글과, 위키백과 줄마다의 원문 주소다.
+         *
+         *     함께 싣는 데이터 파일에서 읽는다(reference_core/credits.py). DB 를 읽지 않는다. chat 과 story 도 같은 파일을 넣는다.
+         *     처음 부를 때 파일을 읽으므로 동기 함수로 둔다(스레드에서 돈다). 그 뒤로는 기억한 것을 준다.
+         */
+        get: operations["read_reference_credits_api_v1_game_references_credits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/game/rulebooks": {
         parameters: {
             query?: never;
@@ -4011,6 +4034,22 @@ export interface components {
             credit_wait_seconds: number;
             /** Remove Short Payers */
             remove_short_payers: boolean;
+        };
+        /**
+         * CreditedPageItem
+         * @description 원문 하나. 화면이 제목에 원문의 주소를 걸어 보인다.
+         *
+         *     lang 은 언어판(ko, en), revision_id 는 받은 판이다. 원문이 그 뒤에 바뀌었어도 무엇을 받았는지 알 수 있다.
+         */
+        CreditedPageItem: {
+            /** Lang */
+            lang: string;
+            /** Name */
+            name: string;
+            /** Revision Id */
+            revision_id: number;
+            /** Url */
+            url: string;
         };
         /**
          * CrossCheck
@@ -9196,6 +9235,14 @@ export interface components {
             reference_ids: string[];
         };
         /**
+         * ReferenceCredits
+         * @description 참고 자료의 출처 목록. 자료마다 하나다. 이용 가이드의 출처 화면이 보인다.
+         */
+        ReferenceCredits: {
+            /** Sources */
+            sources: components["schemas"]["SourceCreditItem"][];
+        };
+        /**
          * ReferenceItem
          * @description 참고 자료 한 줄. 고르는 화면이 보인다.
          *
@@ -11532,6 +11579,22 @@ export interface components {
          * @enum {string}
          */
         SnapshotStatus: "drawing" | "ready" | "failed";
+        /**
+         * SourceCreditItem
+         * @description 자료 하나의 출처. attribution 은 출처 표시의 글이다(찾기의 attributions 와 같은 글).
+         *
+         *     pages 는 줄마다의 원문이다. 위키백과는 줄마다 문서가 다르다. SRD 는 문서 하나라 비어 있다.
+         */
+        SourceCreditItem: {
+            /** Attribution */
+            attribution: string;
+            /** License */
+            license: string;
+            /** Pages */
+            pages: components["schemas"]["CreditedPageItem"][];
+            /** Source */
+            source: string;
+        };
         /**
          * Steal
          * @description 훔치기(app/rounds/steals.py). 어느 능력으로 판정하고, 무엇이 목표값을 올리고 내리는가.
@@ -15032,6 +15095,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InputError"];
+                };
+            };
+        };
+    };
+    read_reference_credits_api_v1_game_references_credits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceCredits"];
                 };
             };
         };

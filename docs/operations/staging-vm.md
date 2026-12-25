@@ -316,6 +316,30 @@ docker compose exec billing-server /app/prices list
 
 **화면에 모델이 보이려면 셋 다 한다.** 들이기(`sync`), 켜기(`enable`), 가격표(`prices set`). 하나라도 빠지면 화면의 모델 고르기에 나오지 않는다. `sync --dry-run` 은 아무것도 들이지 않는다. 마치면 그 서버를 다시 띄운다(`docker compose restart trpg-server chat-server story-server`).
 
+**[VM] 참고 자료(#1338).** 서술과 대화에 섞는 바깥 자료(SRD 5.1, 위키백과)는 서버마다 자기 표에 넣는다. 넣지 않으면 참고 자료를 켜도 섞이는 것이 없다. 데이터 파일은 이미지 안의 공용 패키지에 실려 있다. 차례는 넣기(`load`) 다음에 벡터 만들기(`index`)다. 둘을 함께 돌리지 않는다. 새 판을 올려 데이터 파일이 바뀌었으면 다시 한다(바뀐 줄만 다시 만든다).
+
+```bash
+docker compose exec trpg-server python -m scripts.references load
+docker compose exec trpg-server python -m scripts.references index
+docker compose exec chat-server python -m scripts.references load
+docker compose exec chat-server python -m scripts.references index
+docker compose exec story-server python -m scripts.references load
+docker compose exec story-server python -m scripts.references index
+```
+
+`index` 는 임베딩 모델을 부른다. 게임 서버는 이 설정이 이 VM 의 Ollama 를 가리키게 적어 둔다(`docker-compose.staging.yml`). chat 과 story 는 적어 두지 않아 기본값(`EMBEDDER=off`)이다. 두 서버에서 참고 자료를 뜻으로 찾으려면 `chat-server/.env` 와 `story-server/.env` 에 아래를 적고 두 서버를 다시 띄운 뒤 `index` 를 돌린다. 모델과 길이는 게임 서버와 같아야 한다.
+
+```bash
+EMBEDDER=llm
+EMBEDDING_MODEL=bge-m3
+EMBEDDING_BASE_URL=http://ollama:11434/v1
+EMBEDDING_DIMENSIONS=1024
+```
+
+chat 과 story 의 찾기는 3초 안에 끝나지 않으면 그 말에는 참고 자료를 넣지 않는다(`reference_core/finder.py`). CPU 로 도는 Ollama 가 모델을 다시 올리는 동안에는 그럴 수 있다.
+
+화면의 출처 목록(`/guide/references`)은 표가 아니라 이미지에 실린 데이터 파일에서 읽는다. 넣기 전에도 보인다.
+
 **[VM] 운영자 계정.** 관리 계정을 만들고 `operators` 그룹에 넣는다. 관리자 화면보다 셸 한 줄이 쉽다(아이디를 바꿔 넣는다).
 
 ```bash
