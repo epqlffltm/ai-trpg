@@ -23,6 +23,9 @@ export function GuidePage() {
         <GuideBlock key={section.id} section={section} />
       ))}
       <p className="hint">
+        서술과 대화에 섞이는 바깥 자료의 출처 표시와 원문 링크는 <Link to="/guide/references">참고 자료의 출처</Link>에 있습니다.
+      </p>
+      <p className="hint">
         찾는 답이 없으면 <Link to="/support">고객센터</Link>로 문의해 주세요.
       </p>
     </main>

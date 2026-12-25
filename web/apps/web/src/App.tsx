@@ -45,6 +45,7 @@ import {
   GuardianRequestPage,
   GuardianRevokePage,
   GuidePage,
+  ReferenceCreditsPage,
   IdentityPage,
   InquiriesPage,
   LobbyPage,
@@ -184,6 +185,8 @@ export function App() {
         <Route path="support" element={<SupportPage />} />
         {/* 이용 가이드. 로그인하지 않아도 연다 */}
         <Route path="guide" element={<GuidePage />} />
+        {/* 참고 자료의 출처. 로그인하지 않아도 연다(출처는 누구나 본다) */}
+        <Route path="guide/references" element={<ReferenceCreditsPage />} />
         <Route
           path="conversations"
           element={

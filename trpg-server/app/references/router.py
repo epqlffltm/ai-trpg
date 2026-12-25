@@ -1,11 +1,12 @@
 # trpg-server/app/references/router.py
 
 """
-참고 자료 API(#482 4단계). 찾기와, 고른 줄을 내 로어북으로 복사하기.
+참고 자료 API(#482 4단계). 찾기와, 고른 줄을 내 로어북으로 복사하기, 그리고 출처 목록(#1338).
 
 복사의 주소는 로어북의 주소 아래에 둔다(/lorebooks/{id}/entries/copies). 결과가 그 로어북의 항목이라서다.
 라우터는 여기 둔다. 로어북(app/assets/)은 참고 자료를 모르게 한다.
-모든 주소가 로그인을 요구한다. 참고 자료는 누구나 찾고 복사한다. 넣는 곳은 자기 로어북뿐이다.
+찾기와 복사는 로그인을 요구한다. 참고 자료는 누구나 찾고 복사한다. 넣는 곳은 자기 로어북뿐이다.
+출처 목록(/references/credits)만 로그인 없이 열린다. 서술에 섞인 글이 어디서 왔는지는 누구나 볼 수 있어야 한다.
 """
 
 import uuid
@@ -14,6 +15,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, status
 from fastapi.responses import JSONResponse
 from reference_core.attributions import attributions_of
+from reference_core.credits import SourceCredit, packaged_credits
 from reference_core.records import ReferenceKind, StoredReference
 from server_core.auth.dependencies import CurrentUser
 
@@ -23,11 +25,14 @@ from app.references import service
 from app.references.copying import NotCopyableError
 from app.references.schemas import (
     SEARCH_TEXT_MAX_LENGTH,
+    CreditedPageItem,
     LoreCopyResult,
     MonsterSheetProposal,
     ReferenceCopy,
+    ReferenceCredits,
     ReferenceItem,
     ReferencePage,
+    SourceCreditItem,
 )
 from app.references.service import NoRulebookError, NotCopiedError, ReferenceNotFoundError
 from app.references.sheets import RulesNotSrdError
@@ -46,6 +51,15 @@ def to_item(reference: StoredReference) -> ReferenceItem:
         original_name=reference.name,
         content=reference.shown_content,
     )
+
+
+def to_credit(credit: SourceCredit) -> SourceCreditItem:
+    """자료 하나의 출처를 응답의 모양으로."""
+    pages = [
+        CreditedPageItem(name=page.name, lang=page.lang, url=page.url, revision_id=page.revision_id)
+        for page in credit.pages
+    ]
+    return SourceCreditItem(source=credit.source, license=credit.license, attribution=credit.attribution, pages=pages)
 
 
 async def handle_reference_not_found(request: Request, error: ReferenceNotFoundError) -> JSONResponse:
@@ -98,6 +112,17 @@ async def handle_rules_not_srd(request: Request, error: RulesNotSrdError) -> JSO
             'missing': error.missing,
         },
     )
+
+
+@router.get('/references/credits', response_model=ReferenceCredits, status_code=status.HTTP_200_OK, tags=['references'])
+def read_reference_credits() -> ReferenceCredits:
+    """
+    참고 자료의 출처 목록. 로그인 없이 열린다. 자료마다 출처 표시의 글과, 위키백과 줄마다의 원문 주소다.
+
+    함께 싣는 데이터 파일에서 읽는다(reference_core/credits.py). DB 를 읽지 않는다. chat 과 story 도 같은 파일을 넣는다.
+    처음 부를 때 파일을 읽으므로 동기 함수로 둔다(스레드에서 돈다). 그 뒤로는 기억한 것을 준다.
+    """
+    return ReferenceCredits(sources=[to_credit(credit) for credit in packaged_credits()])
 
 
 @router.get('/references', response_model=ReferencePage, status_code=status.HTTP_200_OK, tags=['references'])

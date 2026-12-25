@@ -35,6 +35,8 @@ describe('대화의 참고 자료', () => {
     const panel = await personaPanel();
     const toggle = panel.getByRole('checkbox', { name: '참고 자료 쓰기' });
     expect(toggle).not.toBeChecked();
+    // 섞이는 글이 어디서 왔는지 켜는 자리에서 볼 수 있다
+    expect(panel.getByRole('link', { name: '출처 보기' })).toHaveAttribute('href', '/guide/references');
     await userEvent.click(toggle);
     await waitFor(() => expect(toggle).toBeChecked());
     await userEvent.click(toggle);

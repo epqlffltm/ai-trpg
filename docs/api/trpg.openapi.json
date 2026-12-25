@@ -2952,6 +2952,35 @@
         "title": "CreditWaitUpdate",
         "type": "object"
       },
+      "CreditedPageItem": {
+        "description": "원문 하나. 화면이 제목에 원문의 주소를 걸어 보인다.\n\nlang 은 언어판(ko, en), revision_id 는 받은 판이다. 원문이 그 뒤에 바뀌었어도 무엇을 받았는지 알 수 있다.",
+        "properties": {
+          "lang": {
+            "title": "Lang",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revision_id": {
+            "title": "Revision Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "lang",
+          "url",
+          "revision_id"
+        ],
+        "title": "CreditedPageItem",
+        "type": "object"
+      },
       "CrossCheck": {
         "additionalProperties": false,
         "description": "길을 넘는 판정(#281). 절벽 오르기, 급류 헤엄치기처럼 지날 때마다 가는 사람이 굴린다.\n\nability 와 difficulty 는 찾는 판정(FindCheck)과 같다. 실패하면 가지 못하고 그 자리에 남는다.\nharm 을 적었으면 실패한 사람이 그 양의 등급(룰북의 magnitudes 의 이름)만큼 다친다(떨어짐, 휩쓸림).\n셋 다 룰북의 규칙에 있는지는 게시할 때 본다.",
@@ -14225,6 +14254,23 @@
         "title": "ReferenceCopy",
         "type": "object"
       },
+      "ReferenceCredits": {
+        "description": "참고 자료의 출처 목록. 자료마다 하나다. 이용 가이드의 출처 화면이 보인다.",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCreditItem"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "ReferenceCredits",
+        "type": "object"
+      },
       "ReferenceItem": {
         "description": "참고 자료 한 줄. 고르는 화면이 보인다.\n\nname 과 content 는 보이는 것(한국어로 옮긴 것, 없으면 원본)이다. original_name 은 원본의 이름이다.\n원본의 수치(data)는 싣지 않는다.",
         "properties": {
@@ -19999,6 +20045,38 @@
         ],
         "title": "SnapshotStatus",
         "type": "string"
+      },
+      "SourceCreditItem": {
+        "description": "자료 하나의 출처. attribution 은 출처 표시의 글이다(찾기의 attributions 와 같은 글).\n\npages 는 줄마다의 원문이다. 위키백과는 줄마다 문서가 다르다. SRD 는 문서 하나라 비어 있다.",
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/CreditedPageItem"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "license",
+          "attribution",
+          "pages"
+        ],
+        "title": "SourceCreditItem",
+        "type": "object"
       },
       "Steal": {
         "additionalProperties": false,
@@ -26862,6 +26940,29 @@
           }
         ],
         "summary": "Search References",
+        "tags": [
+          "references"
+        ],
+        "x-audience": "user"
+      }
+    },
+    "/api/v1/game/references/credits": {
+      "get": {
+        "description": "참고 자료의 출처 목록. 로그인 없이 열린다. 자료마다 출처 표시의 글과, 위키백과 줄마다의 원문 주소다.\n\n함께 싣는 데이터 파일에서 읽는다(reference_core/credits.py). DB 를 읽지 않는다. chat 과 story 도 같은 파일을 넣는다.\n처음 부를 때 파일을 읽으므로 동기 함수로 둔다(스레드에서 돈다). 그 뒤로는 기억한 것을 준다.",
+        "operationId": "read_reference_credits_api_v1_game_references_credits_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceCredits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Reference Credits",
         "tags": [
           "references"
         ],
