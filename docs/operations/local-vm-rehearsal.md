@@ -207,6 +207,12 @@ input_per_mtok = 0
 output_per_mtok = 0
 ```
 
+**[집 PC] 테스트할 작품을 채운다(`tools/vm_seed.py`).** 모델과 가격표를 넣고, 운영자 계정이 화면에서 한 번 로그인해 동의를 마친 뒤에 돌린다. TRPG 시나리오 하나, chat 캐릭터 둘, story 세계관 하나를 만들어 공개한다. 몇 번 돌려도 같다. SSH 를 비밀번호로 붙으면 `--password` 를 더한다. 아래의 `operator_a` 는 운영자 계정의 아이디로 바꾼다.
+
+```powershell
+cd D:\Programming\ai-trpg-game; uv run --no-project python tools/vm_seed.py --creator operator_a --insecure
+```
+
 ## 8. 확인
 
 순서서의 10번에서 클라우드에 기대는 줄(집 밖의 403, 인증서의 갱신, 바깥 백업, 주 열쇠로 풀기, Tailscale, 바깥의 감시)을 빼고, 리허설에서만 할 수 있는 것을 더한다.
