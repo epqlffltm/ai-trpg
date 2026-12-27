@@ -13,6 +13,54 @@
 
 AI GM이 진행하는 TRPG 플랫폼. 판정은 게임 엔진이 하고 LLM은 서술만 담당한다.
 
+## 한눈에 보기
+
+1인 프로젝트다. 백엔드, 게임 서버, 언어 모델 서빙을 함께 익히려고 만들었다. 실제 서비스가 아니고 결제는 연습용이다.
+
+- **무엇을 하나**: 여럿이 한 테이블에 앉아 행동을 선언하면 엔진이 판정하고 언어 모델이 장면을 쓰는 TRPG(`trpg`), 캐릭터와의 1:1 대화(`chat`), 세계관을 따라가는 스토리(`story`). 셋이 로그인, 크레딧, 자산, 알림을 함께 쓴다.
+- **크기**: 서버 여덟(Django 하나, FastAPI 여섯, Go 하나), 화면(React), 앱 껍데기(Capacitor). 테스트는 파이썬 13,100여 개, Go 1,100여 개, 화면 1,400여 개다(2026-12).
+- **어디까지 왔나**: staging 구성으로 띄운 VM 에서 한 판이 끝까지 도는 것을 봤다. 외부에 연 적은 없다.
+
+```mermaid
+flowchart LR
+  user(["브라우저 · 앱"]) --> proxy["프록시 (nginx)"]
+  subgraph servers["서버 여덟"]
+    auth["auth · Django"]
+    trpg["trpg · FastAPI"]
+    chat["chat · FastAPI"]
+    story["story · FastAPI"]
+    asset["asset · FastAPI"]
+    board["board · FastAPI"]
+    noti["notification · FastAPI"]
+    billing["billing · Go"]
+  end
+  proxy --> servers
+  trpg & chat & story -->|"서술 값 홀드 · 확정"| billing
+  trpg & chat & story -->|"자산 사본"| asset
+  trpg & chat & story --> llm[("언어 모델<br/>Ollama · 외부 API")]
+  servers --> db[("PostgreSQL + pgvector<br/>Redis")]
+```
+
+### 핵심 결정
+
+| 결정 | 왜 | 어디 |
+| --- | --- | --- |
+| 판정은 엔진, 서술은 모델 | 모델이 틀려도 게임 상태가 망가지지 않아야 한다. 주사위, 판정, 피해는 순수 함수고, 라운드를 닫을 때 엔진이 결과를 정한 뒤에 모델을 부른다. 모델의 글은 상태를 바꾸지 못한다 | `trpg-server/app/engine/`, `trpg-server/app/rounds/closing.py` |
+| 모델을 부르는 동안 DB 연결을 쥐지 않는다 | 서술은 수십 초가 걸린다. 그동안 연결과 잠금을 잡고 있으면 다른 요청이 막힌다 | `trpg-server/app/rounds/closing.py` |
+| 서술 값은 먼저 잡고 나중에 확정한다 | 서술이 실패하면 돈을 받지 않아야 한다. 홀드로 잡고, 성공하면 확정하고, 실패하면 돌려준다. 서버끼리의 요청은 서명으로 확인한다. 주문은 중복 방지 키로 두 번 만들어지지 않게 한다 | `billing-server/`, `trpg-server/app/billing/`, `shared/server-core/src/server_core/service_auth/` |
+| 실패를 정해 둔 대로 다룬다 | 호출마다 60초, 모델마다 두 번, 라운드마다 세 번까지다. 넘으면 서술을 그만두고 값을 돌려준다. 호출은 성공과 실패를 가리지 않고 모두 기록한다(까닭, 걸린 시간, 토큰) | `trpg-server/app/rounds/retrying_narrator.py`, `trpg-server/app/ai_log/` |
+| 모델 창구를 갈아 끼운다 | 로컬 모델(Ollama)과 외부 API 를 같은 모양으로 부른다. 가격표, 경로, 재시도 예산도 여기에 둔다 | `shared/ai-core/` |
+| DB 는 하나, 계정과 스키마는 서버마다 | 한 서버가 다른 서버의 표를 읽지 못한다. 데이터는 API 로만 주고받는다. 이 경계를 테스트가 지킨다 | `docker/postgres/init/`, `trpg-server/tests/test_schema_isolation.py` |
+| 규칙은 회귀 테스트로 굳힌다 | 한 번 고친 문제가 돌아오지 않게 기계가 계속 본다. 예: 외래 키마다 그 칸으로 시작하는 색인이 있는가 | `trpg-server/tests/test_foreign_key_indexes.py` |
+| PR 은 관문 하나를 지난다 | 바뀐 서버의 CI 만 돌리고, 모든 서버의 이미지를 함께 띄워 마이그레이션과 서버 사이의 연결까지 본다. 서버마다 커버리지 하한(83~95%)이 있다 | `.github/workflows/ci.yml` |
+
+### 재는 것과 남은 문제
+
+- **서술이 엔진의 상태를 지키는지 잰다.** 실제 모델에 장면 스물일곱 개를 여러 번 맡기고, 죽은 인물이 말하거나 없는 물건을 쥐는 서술을 센다(`trpg-server/evals/state/`, `trpg-server/scripts/eval_state.py`).
+- **아직 닫지 못한 문제가 있다.** 행동을 고르지 않고 글로만 "산다"고 선언하면 엔진은 아무것도 바꾸지 않는데 서술은 산 것처럼 쓴다. `gemma4:26b` 로 재면 그런 장면 열 번 가운데 열 번이다(2026-12-25). 소지품과 돈은 바뀌지 않는다. 화면의 이야기와 소지품이 어긋나는 것이 문제다.
+- **연습용인 것.** 결제는 가짜 결제 대행사와 토스페이먼츠 테스트 모드까지다. 본인 확인도 실제 업체와 잇지 않았다.
+- **종단간 테스트는 일부 흐름만 본다**(`web/e2e/`).
+
 ## 현재 상태
 
 백엔드 8개와 React 웹 화면을 개발하고 있다. 아래 표는 현재 구현된 기능의 범위를 적으며, 외부 공개 또는 종단간 검증 완료를 뜻하지 않는다.
